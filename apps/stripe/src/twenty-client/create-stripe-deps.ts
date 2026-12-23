@@ -18,7 +18,8 @@ const getOne = async (client: RestApiClient, namePlural: string, id: string) => 
   try {
     return Object.values((await client.get<OneResponse>(`/rest/${namePlural}/${id}`)).data)[0] ?? null;
   } catch (error) {
-    if (error instanceof RestApiClientError && error.status === 404) {
+    if (error instanceof RestApiClientError &&
+        (error.status === 404 || (error.status === 400 && /not found/i.test(JSON.stringify(error.body ?? ''))))) {
       return null;
     }
 

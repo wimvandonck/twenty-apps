@@ -36,7 +36,8 @@ const linkStateFor = async (
     return 'open';
   }
 
-  return consent.status === 'GRANTED' && deciding?.action === 'CONFIRMED' && deciding.submissionId === submissionId
+  // Any link of a request on a consent that is granted now shows the confirmed page.
+  return consent.status === 'GRANTED' && (request || (deciding?.action === 'CONFIRMED' && deciding.submissionId === submissionId))
     ? 'confirmed'
     : 'used';
 };

@@ -381,8 +381,9 @@ describe('the first name in the confirmation mail (audit #9)', () => {
 });
 
 describe('the signing secret (audit #10)', () => {
-  it('counts as not set when shorter than 32 characters', () => {
-    expect(readAppConfigOrNull({ CONSENT_SIGNING_SECRET: 'x'.repeat(31) })).toBeNull();
+  it('keeps working when shorter than 32 characters, so links already sent stay valid', () => {
+    expect(readAppConfigOrNull({ CONSENT_SIGNING_SECRET: 'x'.repeat(31) })?.signingSecret).toBe('x'.repeat(31));
+    expect(readAppConfigOrNull({ CONSENT_SIGNING_SECRET: ' ' })).toBeNull();
     expect(readAppConfigOrNull({ CONSENT_SIGNING_SECRET: 'x'.repeat(32) })?.signingSecret).toBe('x'.repeat(32));
   });
 });

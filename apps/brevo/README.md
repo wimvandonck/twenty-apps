@@ -19,7 +19,7 @@ To let people leave one kind of email without leaving all of them, use the prefe
 
 # Setting up
 
-1. Create an API key in Brevo (SMTP & API → API keys) and choose a random webhook token of at least 24 characters. A shorter token is ignored: the webhook then refuses every call and unsubscribes don't arrive.
+1. Create an API key in Brevo (SMTP & API → API keys) and choose a random webhook token of at least 24 characters. A shorter token still works, but is easier to guess; the webhook logs a warning.
 2. In Twenty, open the app's settings and fill in **Brevo API key** and **Webhook token**. **Brevo folder** is where new lists go, "Twenty" by default.
 3. In Brevo, add a marketing webhook (Contacts → Settings → Webhooks) for **Unsubscribed**, with this address, replacing the host with your workspace's public functions address and the token with yours:
 

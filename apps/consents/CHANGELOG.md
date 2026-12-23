@@ -4,7 +4,7 @@ All notable changes to this application are documented in this file.
 
 ## Unreleased
 
-- The signing secret must be at least 32 characters; a shorter one counts as not set, and the pages and `POST /s/consents/changes` answer 503 until a longer one is set. Changing the secret makes every link sent so far stop working
+- A signing secret shorter than 32 characters logs a warning. It keeps working, because changing the secret makes every link sent so far stop working
 - A granted consent stays granted however many times a form is sent again; before, 200 repeats made it pending and sent a confirmation mail
 - A request repeated within 15 minutes of the confirmation mail keeps the link and sends no new mail
 - A confirmation link works for the request it was sent for only, and the page no longer says a subscription is confirmed when nothing was

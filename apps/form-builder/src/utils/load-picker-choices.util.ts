@@ -37,7 +37,11 @@ export const loadPickerChoices = async (
   new Map(
     await Promise.all(
       definition.pickers.map(async (picker) => {
-        const records = await loader(picker.source.objectNamePlural, buildPickerFilter(picker.source.filters));
+        // A filter without a value is not finished: offering every record would publish too much.
+        const isFilterUnfinished = picker.source.filters.some(({ value }) => value === '');
+        const records = isFilterUnfinished
+          ? []
+          : await loader(picker.source.objectNamePlural, buildPickerFilter(picker.source.filters));
         const choices = records
           .map((record): PickerChoice => {
             const price = (picker.source.priceFieldName ? record[picker.source.priceFieldName] : null) as Money | null;

@@ -236,6 +236,11 @@ const parseRecordFieldRefs = (value: unknown, recordKeys: string[]): Array<{ rec
 // Forms saved before pickers existed have none. A picker's line may only
 // point at records of the form, and its choices, which the page publishes,
 // never come from a protected object.
+const isProtectedPickerSource = (picker: unknown): boolean =>
+  isObject(picker) &&
+  isObject(picker.source) &&
+  PROTECTED_RELATION_TARGETS.some(({ plural }) => plural === (picker.source as { objectNamePlural?: unknown }).objectNamePlural);
+
 const parsePicker = (value: unknown, recordKeys: string[]): FormPicker | null => {
   if (!isObject(value) || !isIdentifier(value.key) || !isObject(value.source) || !isObject(value.line)) {
     return null;
@@ -391,7 +396,10 @@ export const parseFormDefinition = (value: unknown): FormDefinition | null => {
     return null;
   }
 
-  const pickers = (Array.isArray(value.pickers) ? value.pickers : []).map((picker) => parsePicker(picker, recordKeys));
+  // A picker saved before protected objects were refused is dropped, so the rest of the form survives.
+  const pickers = (Array.isArray(value.pickers) ? value.pickers : [])
+    .filter((picker) => !isProtectedPickerSource(picker))
+    .map((picker) => parsePicker(picker, recordKeys));
   const pickerKeys = pickers.map((picker) => picker?.key);
 
   if (pickers.some((picker) => picker === null) || new Set(pickerKeys).size !== pickerKeys.length) {

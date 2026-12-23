@@ -4,7 +4,7 @@ All notable changes to this application are documented in this file.
 
 ## Unreleased
 
-- The webhook token must be at least 24 characters; a shorter one is ignored and the webhook refuses every call. Set a longer token in the app's settings and in the webhook address in Brevo
+- A webhook token shorter than 24 characters logs a warning; choose a longer one in the app's settings and in the webhook address in Brevo
 - A consent is no longer left out when Twenty can't be read for a moment; that person is counted as failed and written the next night
 - The nightly sync writes someone on several lists once, reads the email types once, and goes on when one list fails
 - An unsubscribe still takes the person off the lists when withdrawing the consents fails, and Brevo is asked to send it again

@@ -13,7 +13,7 @@ const handler = async (event: RoutePayload) => {
   const config = readBrevoConfig();
 
   if (config.isWebhookTokenTooShort) {
-    console.error('The webhook token is shorter than 24 characters and is ignored; choose a longer one in the app settings');
+    console.warn('The webhook token is shorter than 24 characters; choose a longer one in the app settings');
   }
 
   if (!isValidWebhookToken(event.queryStringParameters?.token, config.webhookToken)) {

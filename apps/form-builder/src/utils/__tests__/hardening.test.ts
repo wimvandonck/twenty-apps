@@ -70,14 +70,14 @@ const DONATION: FormRecord = {
 };
 
 describe('picker sources', () => {
-  it('rejects a picker that offers people, payments or memberships', () => {
+  it('drops a picker that offers people, payments or memberships and keeps the rest of the form', () => {
     const withSource = (objectNamePlural: string) =>
       parseFormDefinition({ ...DEFINITION, pickers: [{ ...PRODUCTS, source: { ...PRODUCTS.source, objectNamePlural } }] });
 
     expect(withSource('products')?.pickers).toHaveLength(1);
-    expect(withSource('people')).toBeNull();
-    expect(withSource('payments')).toBeNull();
-    expect(withSource('memberships')).toBeNull();
+    expect(withSource('people')?.pickers).toEqual([]);
+    expect(withSource('payments')?.pickers).toEqual([]);
+    expect(withSource('memberships')?.pickers).toEqual([]);
   });
 
   it('offers only objects a form may write and a visitor may see as a source in the builder', () => {

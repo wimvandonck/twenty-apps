@@ -47,7 +47,8 @@ export const createRecordStore = (client: RestApiClient = new RestApiClient()): 
     } catch (error) {
       // Only a 404 means the record is gone. A rate limit or a server error
       // must not pass for that: the caller would drop work or refuse a valid link.
-      if (error instanceof RestApiClientError && error.status === 404) {
+      if (error instanceof RestApiClientError &&
+        (error.status === 404 || (error.status === 400 && /not found/i.test(JSON.stringify(error.body ?? ''))))) {
         return null;
       }
 

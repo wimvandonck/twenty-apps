@@ -96,16 +96,11 @@ describe('isValidWebhookToken', () => {
     expect(isValidWebhookToken('x', null)).toBe(false);
   });
 
-  it('refuses a token shorter than 24 characters, even when it is the configured one', () => {
-    expect(isValidWebhookToken('secret-token', 'secret-token')).toBe(false);
-    expect(isValidWebhookToken('x'.repeat(23), 'x'.repeat(23))).toBe(false);
-    expect(isValidWebhookToken('x'.repeat(24), 'x'.repeat(24))).toBe(true);
-  });
 });
 
 describe('readBrevoConfig', () => {
-  it('treats a webhook token shorter than 24 characters as not set', () => {
-    expect(readBrevoConfig({ BREVO_WEBHOOK_TOKEN: 'secret-token' })).toMatchObject({ webhookToken: null, isWebhookTokenTooShort: true });
+  it('keeps a webhook token shorter than 24 characters and flags it', () => {
+    expect(readBrevoConfig({ BREVO_WEBHOOK_TOKEN: 'secret-token' })).toMatchObject({ webhookToken: 'secret-token', isWebhookTokenTooShort: true });
     expect(readBrevoConfig({ BREVO_WEBHOOK_TOKEN: ' a-long-random-webhook-token ' })).toMatchObject({
       webhookToken: 'a-long-random-webhook-token',
       isWebhookTokenTooShort: false,

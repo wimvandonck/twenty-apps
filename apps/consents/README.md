@@ -88,7 +88,7 @@ Links are signed with the signing secret. Changing the secret makes every link s
 
 | Setting | Required | What it is for |
 | --- | --- | --- |
-| Signing secret | Yes | Signs confirmation and preference links. A random string of at least 32 characters; a shorter one counts as not set. |
+| Signing secret | Yes | Signs confirmation and preference links. A random string of at least 32 characters. A shorter one still works, with a warning in the logs. |
 | Organization name | Yes | Shown in the mail and on the pages |
 | Brevo API key | No | Sends confirmation mails through Brevo |
 | Sender email | With Brevo | Must be a verified sender in Brevo |

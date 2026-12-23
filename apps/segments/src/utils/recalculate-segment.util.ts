@@ -110,7 +110,12 @@ export const recalculateSegment = async (
     const message = error instanceof Error ? error.message : String(error);
 
     await api
-      .updateSegment(segment.id, { lastCalculatedAt: now.toISOString(), lastResult: `Error: ${message}` })
+      .updateSegment(segment.id, {
+        lastCalculatedAt: now.toISOString(),
+        lastResult: `Error: ${message}`,
+        // The remembered people belong to the old list; the next run starts clean.
+        ...(isNewList ? { matchedPersonIds: [] } : {}),
+      })
       .catch((saveError: unknown) => console.error(`Segment ${segment.id}: saving the error failed`, saveError));
 
     return { segmentId, error: message };

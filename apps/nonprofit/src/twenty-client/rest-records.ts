@@ -28,7 +28,8 @@ export const restRecords = (client: RestApiClient = new RestApiClient()) => ({
 
       return Object.values(response.data)[0] ?? null;
     } catch (error) {
-      if (error instanceof RestApiClientError && error.status === 404) {
+      if (error instanceof RestApiClientError &&
+        (error.status === 404 || (error.status === 400 && /not found/i.test(JSON.stringify(error.body ?? ''))))) {
         return null;
       }
 
