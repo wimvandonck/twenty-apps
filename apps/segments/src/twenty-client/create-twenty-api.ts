@@ -1,6 +1,7 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 
 import { type GroupRequest, type SegmentDeps } from 'src/types/segment-deps';
+import { isDuplicateError } from 'src/utils/is-duplicate-error.util';
 
 type GraphqlResponse<T> = { data?: T; errors?: { message: string }[] };
 type Page<T> = { edges: { node: T }[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
@@ -155,10 +156,31 @@ export const createTwentyApi = (client: RestApiClient = new RestApiClient()) => 
 
       return data.segment;
     },
-    fetchDynamicSegmentIds: async (): Promise<string[]> =>
-      (await fetchAll<{ id: string }>('segments', 'id', { mode: { eq: 'DYNAMIC' } })).map((s) => s.id),
+    fetchDynamicSegments: (): Promise<{ id: string; lastCalculatedAt: string | null }[]> =>
+      fetchAll('segments', 'id lastCalculatedAt', { mode: { eq: 'DYNAMIC' } }),
+    // Everyone who matched the other dynamic segments that fill this list.
+    fetchSiblingMatchedPersonIds: async (listId: string, segmentId: string): Promise<Set<string>> => {
+      const siblings = await fetchAll<{ matchedPersonIds: unknown }>('segments', 'matchedPersonIds', {
+        listId: { eq: listId },
+        mode: { eq: 'DYNAMIC' },
+        id: { neq: segmentId },
+      });
+
+      return new Set(
+        siblings.flatMap(({ matchedPersonIds }) =>
+          Array.isArray(matchedPersonIds) ? matchedPersonIds.filter((id): id is string => typeof id === 'string') : [],
+        ),
+      );
+    },
     addListMember: async (listId: string, personId: string) => {
-      await client.post('/rest/messageListMembers', { listId, personId });
+      try {
+        await client.post('/rest/messageListMembers', { listId, personId });
+      } catch (error) {
+        // Another run added the person in the meantime.
+        if (!isDuplicateError(error)) {
+          throw error;
+        }
+      }
     },
     removeListMember: async (memberId: string) => {
       await client.delete(`/rest/messageListMembers/${memberId}`);

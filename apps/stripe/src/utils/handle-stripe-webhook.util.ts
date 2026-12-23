@@ -2,11 +2,13 @@ import { type StripeConfig } from 'src/types/stripe-config';
 import { type StripeDeps } from 'src/types/stripe-deps';
 import { type StripeEvent } from 'src/types/stripe-event';
 import { paymentPatchForEvent } from 'src/utils/payment-patch-for-event.util';
+import { sessionPaysPayment } from 'src/utils/session-pays-payment.util';
 import { toPaymentMethod } from 'src/utils/to-payment-method.util';
 import { verifyStripeSignature } from 'src/utils/verify-stripe-signature.util';
 
 // Records the outcome of a Stripe Checkout on its payment. A paid payment is
-// never set back by a late or repeated event.
+// never set back by a late or repeated event. Throws when Twenty cannot be
+// reached, so the route fails and Stripe sends the event again.
 export const handleStripeWebhook = async (
   deps: StripeDeps,
   config: StripeConfig,
@@ -42,6 +44,19 @@ export const handleStripeWebhook = async (
     payment.providerPaymentId === change.paymentIntentId;
 
   if (!isCurrent && change.patch.status !== 'PAID') {
+    return { status: 200, handled: false };
+  }
+
+  // Retrying cannot repair another amount, so Stripe gets a 200.
+  if (change.patch.status === 'PAID' && !sessionPaysPayment(event.data?.object ?? {}, payment)) {
+    console.error(
+      `Stripe checkout ${change.sessionId} was paid, but not for the amount of payment ${payment.id}: the payment is not marked paid`,
+      {
+        expected: { amountMicros: payment.amountMicros, currencyCode: payment.currencyCode },
+        received: { amountTotal: event.data?.object?.amount_total, currency: event.data?.object?.currency },
+      },
+    );
+
     return { status: 200, handled: false };
   }
 

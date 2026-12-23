@@ -103,6 +103,8 @@ describe('renderPreferencesHtml', () => {
     expect(html).toContain('value="tok&quot;en"');
     expect(html).toContain('Je voorkeuren zijn bewaard.');
     expect(html).toMatch(/<input[^>]*name="consent"[^>]*value="news"[^>]*checked/);
-    expect(html).toMatch(/<input[^>]*name="list"[^>]*value="walks"[^>]*disabled/);
+    // Greyed out; the script disables the box, so it still posts without JavaScript.
+    expect(html).toMatch(/<div class="option disabled" data-list>(<input type="hidden"[^>]*>)?<input[^>]*name="list"[^>]*value="walks"/);
+    expect(html).toContain("querySelector('input[type=checkbox]').disabled=!box.checked");
   });
 });

@@ -1,7 +1,10 @@
 import { FORM_PAGE_SCRIPT } from 'src/constants/form-page-script';
+import { HONEYPOT_FIELD_NAME } from 'src/constants/honeypot-field-name';
 import { type FormDefinition } from 'src/types/form-definition';
 import { type PickerChoice } from 'src/types/picker-choice';
 import { type PublicFormMessages } from 'src/types/public-form-messages';
+import { buildRecordData } from 'src/utils/build-record-data.util';
+import { computeTotal } from 'src/utils/compute-total.util';
 import { escapeHtml } from 'src/utils/escape-html.util';
 import { getFormSteps } from 'src/utils/get-form-steps.util';
 import { renderFieldHtml } from 'src/utils/render-field-html.util';
@@ -39,9 +42,35 @@ export const renderFormHtml = (
   const pickers = definition.pickers
     .map((picker) => renderPickerHtml(picker, pickerChoices.get(picker.key) ?? [], messages, locale))
     .join('');
+  const payment = definition.payment;
+  const counted = new Set((payment?.amountFields ?? []).map(({ recordKey, fieldName }) => `${recordKey}.${fieldName}`));
+  // Hidden amounts that count are not on the page, so their sum is.
+  const hiddenMicros = payment
+    ? computeTotal(
+        payment,
+        Object.fromEntries(
+          definition.records.map((record) => [
+            record.key,
+            buildRecordData({ ...record, fields: record.fields.filter(({ hidden }) => hidden === true) }, {}, messages).data,
+          ]),
+        ),
+        0,
+        messages,
+      ).totalMicros
+    : 0;
+  // Without payment settings the total is in the currency of the choices,
+  // and left out when they have more than one.
+  const choiceCurrencies = [
+    ...new Set(
+      definition.pickers.flatMap((picker) =>
+        (pickerChoices.get(picker.key) ?? []).flatMap(({ currencyCode }) => (currencyCode === null ? [] : [currencyCode])),
+      ),
+    ),
+  ];
+  const totalCurrency = payment?.currencyCode ?? (choiceCurrencies.length > 1 ? null : (choiceCurrencies[0] ?? 'EUR'));
   const totalHtml =
-    definition.pickers.length > 0
-      ? `<p class="total" data-total data-currency="${escapeHtml(definition.payment?.currencyCode ?? 'EUR')}" data-locale="${escapeHtml(locale)}">${escapeHtml(messages.total)}: <strong data-total-amount></strong></p>`
+    definition.pickers.length > 0 && totalCurrency !== null
+      ? `<p class="total" data-total data-currency="${escapeHtml(totalCurrency)}" data-base="${hiddenMicros}" data-locale="${escapeHtml(locale)}">${escapeHtml(messages.total)}: <strong data-total-amount></strong></p>`
       : '';
   // Pickers, the total and the boxes for consents and lists go at the end of
   // the last step.
@@ -52,7 +81,7 @@ export const renderFormHtml = (
           .map(
             ({ record, fields }) =>
               `<section>${hasSeveralRecords ? `<h2>${escapeHtml(record.label)}</h2>` : ''}${fields
-                .map((field) => renderFieldHtml(record.key, field, messages))
+                .map((field) => renderFieldHtml(record.key, field, messages, counted.has(`${record.key}.${field.name}`)))
                 .join('')}</section>`,
           )
           .join('')}${index === all.length - 1 ? pickers + totalHtml + consentBoxes + optIns : ''}</div>`,
@@ -63,7 +92,7 @@ export const renderFormHtml = (
     definition.title,
     `${definition.title ? `<h1>${escapeHtml(definition.title)}</h1>` : ''}${
       definition.description ? `<p>${escapeHtml(definition.description)}</p>` : ''
-    }<form data-success="${escapeHtml(definition.successMessage)}" data-generic-error="${escapeHtml(messages.genericError)}" data-network-error="${escapeHtml(messages.networkError)}" data-step-label="${escapeHtml(messages.step)}"><p class="progress" data-progress hidden></p>${stepsHtml}<div class="trap" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div><div class="actions"><button type="button" class="secondary" data-back hidden>${escapeHtml(messages.back)}</button><button type="button" data-next hidden>${escapeHtml(messages.next)}</button><button type="submit">${escapeHtml(
+    }<form data-success="${escapeHtml(definition.successMessage)}" data-generic-error="${escapeHtml(messages.genericError)}" data-network-error="${escapeHtml(messages.networkError)}" data-step-label="${escapeHtml(messages.step)}"><p class="progress" data-progress hidden></p>${stepsHtml}<div class="trap" aria-hidden="true"><input type="text" name="${HONEYPOT_FIELD_NAME}" tabindex="-1" autocomplete="off"></div><div class="actions"><button type="button" class="secondary" data-back hidden>${escapeHtml(messages.back)}</button><button type="button" data-next hidden>${escapeHtml(messages.next)}</button><button type="submit">${escapeHtml(
       definition.submitLabel,
     )}</button></div></form><div id="message" class="message" role="status" hidden></div><script>${FORM_PAGE_SCRIPT}</script>`,
     locale,

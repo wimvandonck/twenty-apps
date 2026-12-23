@@ -1,3 +1,4 @@
+import { RestApiClientError } from 'twenty-client-sdk/rest';
 import { defineLogicFunction } from 'twenty-sdk/define';
 import { type RoutePayload } from 'twenty-sdk/logic-function';
 
@@ -30,16 +31,26 @@ const handler = async (event: RoutePayload) => {
     return jsonResponse(503, { ok: false, errors: ['The Consents app has no signing secret yet'] });
   }
 
-  const store = createRecordStore();
-  const missing = await findMissingTargets(store, parsed.value);
+  try {
+    const store = createRecordStore();
+    const missing = await findMissingTargets(store, parsed.value);
 
-  if (missing.length > 0) {
-    return jsonResponse(400, { ok: false, errors: missing });
+    if (missing.length > 0) {
+      return jsonResponse(400, { ok: false, errors: missing });
+    }
+
+    const result = await recordChanges(store, config, parsed.value, context);
+
+    return jsonResponse(200, { ok: true, ...result });
+  } catch (error) {
+    console.error('Recording consent changes failed:', error instanceof Error ? error.message : error);
+
+    // Twenty refuses an id that is not a UUID with a 400; anything else is
+    // worth another try by the caller.
+    return error instanceof RestApiClientError && error.status === 400
+      ? jsonResponse(400, { ok: false, errors: ['personId and emailTypeId must be record ids'] })
+      : jsonResponse(503, { ok: false, errors: ['The changes could not be recorded right now, try again later'] });
   }
-
-  const result = await recordChanges(store, config, parsed.value, context);
-
-  return jsonResponse(200, { ok: true, ...result });
 };
 
 export default defineLogicFunction({

@@ -36,7 +36,8 @@ import { moveItem } from 'src/utils/move-item.util';
 import { createFormRecord } from 'src/utils/create-form-record.util';
 import { getFormSteps } from 'src/utils/get-form-steps.util';
 import { normalizeDefinition } from 'src/utils/normalize-definition.util';
-import { parseFormDefinition } from 'src/utils/parse-form-definition.util';
+import { openFormDefinition } from 'src/utils/open-form-definition.util';
+import { setFieldOptions } from 'src/utils/set-field-options.util';
 import { sortRecordsByLinks } from 'src/utils/sort-records-by-links.util';
 
 type LoadState =
@@ -72,13 +73,12 @@ const FormBuilder = () => {
   const [tab, setTab] = useState('fields');
 
   const openForm = useCallback((form: FormSummary, objects: ObjectMetadata[]) => {
-    const stored = parseFormDefinition(form.definition) ?? { ...EMPTY_FORM_DEFINITION, title: form.name };
-    const normalized = normalizeDefinition(stored, objects);
+    const opened = openFormDefinition(form.definition, form.name, objects);
 
     setFormId(form.id);
-    setDefinition(normalized);
+    setDefinition(opened.definition);
     setIsPublished(form.isPublished);
-    setSaved({ snapshot: JSON.stringify(normalized), isPublished: form.isPublished });
+    setSaved({ snapshot: opened.snapshot, isPublished: form.isPublished });
     localStorage.setItem(LAST_FORM_KEY, form.id);
   }, []);
 
@@ -331,6 +331,9 @@ const FormBuilder = () => {
                         applyDefinition({
                           records: definition.records.map((current) => (current.key === record.key ? next : current)),
                         })
+                      }
+                      onRelationOptionsLoaded={(fieldName, options) =>
+                        setDefinition((current) => normalizeDefinition(setFieldOptions(current, record.key, fieldName, options), objects))
                       }
                       onMove={(offset) => applyDefinition({ records: moveItem(definition.records, index, offset) })}
                       onRemove={() => applyDefinition({ records: definition.records.filter(({ key }) => key !== record.key) })}

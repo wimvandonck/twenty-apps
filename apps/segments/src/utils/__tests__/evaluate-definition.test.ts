@@ -74,6 +74,30 @@ describe('evaluateDefinition', () => {
     expect(sorted(result)).toEqual(['an', 'charlotte']);
   });
 
+  it('reads a number written as text as a number', async () => {
+    const { deps } = createDeps();
+    const donations = { type: 'related' as const, object: 'donations', relation: 'donor' };
+
+    expect(
+      sorted(await evaluateDefinition({ match: 'ALL', conditions: [{ ...donations, operator: 'GTE', value: '2' }] }, deps, NOW)),
+    ).toEqual(['an']);
+    expect(
+      sorted(
+        await evaluateDefinition(
+          {
+            match: 'ALL',
+            conditions: [{ ...donations, measure: { aggregate: 'SUM', field: 'amount.amountMicros' }, value: ' 50.5 ' }],
+          },
+          deps,
+          NOW,
+        ),
+      ),
+    ).toEqual(['an', 'charlotte']);
+    await expect(
+      evaluateDefinition({ match: 'ALL', conditions: [{ ...donations, value: 'many' }] }, deps, NOW),
+    ).rejects.toThrow('not a number or a date');
+  });
+
   it('includes people without linked records when zero matches', async () => {
     const { deps } = createDeps();
     const result = await evaluateDefinition(

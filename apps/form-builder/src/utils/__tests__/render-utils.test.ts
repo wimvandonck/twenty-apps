@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { HONEYPOT_FIELD_NAME } from 'src/constants/honeypot-field-name';
 import { buildEmbedSnippet } from 'src/utils/build-embed-snippet.util';
 import { escapeHtml } from 'src/utils/escape-html.util';
 import { getFormSteps } from 'src/utils/get-form-steps.util';
@@ -28,7 +29,7 @@ describe('renderFormHtml', () => {
     expect(html).toContain('data-record="person" data-field="emails" required');
     expect(html).toContain('data-part="firstName"');
     expect(html).toContain('data-record="company" data-field="name" required');
-    expect(html).toContain('name="website"');
+    expect(html).toContain(`name="${HONEYPOT_FIELD_NAME}"`);
     expect(html).toContain('>Send</button>');
   });
 

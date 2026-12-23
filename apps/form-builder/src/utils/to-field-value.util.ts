@@ -5,6 +5,11 @@ import { type PublicFormMessages } from 'src/types/public-form-messages';
 const MAX_TEXT_LENGTH = 5000;
 const EMAIL = /^[^\s@"]+@[^\s@"]+\.[^\s@"]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Whole numbers stay exact up to here; an amount is stored in millionths.
+const MAX_NUMBER = Number.MAX_SAFE_INTEGER;
+const MAX_AMOUNT = 1_000_000_000;
+const WEB_ADDRESS = /^https?:\/\//i;
+const DOMAIN = /^[^\s/:?#@]+(\.[^\s/:?#@]+)+([:/?#]\S*)?$/;
 
 type FieldValue =
   | { status: 'EMPTY' }
@@ -25,6 +30,20 @@ const EMPTY: FieldValue = { status: 'EMPTY' };
 const valid = (value: unknown): FieldValue => ({ status: 'VALID', value });
 const invalid = (reason: keyof PublicFormMessages): FieldValue => ({ status: 'INVALID', reason });
 
+const isCalendarDate = (text: string): boolean => {
+  const date = new Date(`${text}T00:00:00.000Z`);
+
+  return DATE.test(text) && !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
+};
+
+// A web address, with https:// added to one typed as "example.com", or null.
+// Other schemes, such as javascript:, are never stored.
+const toWebAddress = (text: string): string | null => {
+  const address = WEB_ADDRESS.test(text) ? text : DOMAIN.test(text) ? `https://${text}` : null;
+
+  return address !== null && !/\s/.test(address) && URL.canParse(address) ? address : null;
+};
+
 // Converts one posted value into the shape Twenty stores for the field type.
 export const toFieldValue = (field: FormField, raw: unknown): FieldValue => {
   const text = asTrimmedText(raw);
@@ -40,15 +59,16 @@ export const toFieldValue = (field: FormField, raw: unknown): FieldValue => {
 
       if (text === '') return EMPTY;
 
-      return Number.isFinite(number) ? valid(number) : invalid('invalidNumber');
+      return Number.isFinite(number) && Math.abs(number) <= MAX_NUMBER ? valid(number) : invalid('invalidNumber');
     }
     case 'BOOLEAN':
-      // An unticked checkbox is empty, so a required one must be ticked.
-      return raw === true ? valid(true) : EMPTY;
+      // An unticked box of a required field is empty, so it must be ticked;
+      // otherwise it is written, so an update can untick the stored value.
+      return raw === true ? valid(true) : raw === false && !field.required ? valid(false) : EMPTY;
     case 'DATE':
       if (text === '') return EMPTY;
 
-      return DATE.test(text) ? valid(text) : invalid('invalidDate');
+      return isCalendarDate(text) ? valid(text) : invalid('invalidDate');
     case 'DATE_TIME': {
       if (text === '') return EMPTY;
 
@@ -80,8 +100,13 @@ export const toFieldValue = (field: FormField, raw: unknown): FieldValue => {
         : invalid('invalidEmail');
     case 'PHONES':
       return text === '' ? EMPTY : valid({ primaryPhoneNumber: text });
-    case 'LINKS':
-      return text === '' ? EMPTY : valid({ primaryLinkUrl: text, primaryLinkLabel: '' });
+    case 'LINKS': {
+      if (text === '') return EMPTY;
+
+      const address = toWebAddress(text);
+
+      return address === null ? invalid('invalidLink') : valid({ primaryLinkUrl: address, primaryLinkLabel: '' });
+    }
     case 'FULL_NAME': {
       const { firstName = '', lastName = '' } = asParts(raw);
 
@@ -92,7 +117,7 @@ export const toFieldValue = (field: FormField, raw: unknown): FieldValue => {
       const number = Number(amount);
 
       if (amount === '') return EMPTY;
-      if (!Number.isFinite(number)) return invalid('invalidNumber');
+      if (!Number.isFinite(number) || Math.abs(number) > MAX_AMOUNT) return invalid('invalidNumber');
       if (!CURRENCY_CODES.includes(currencyCode)) return invalid('invalidCurrency');
 
       return valid({ amountMicros: Math.round(number * 1_000_000), currencyCode });

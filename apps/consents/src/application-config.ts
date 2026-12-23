@@ -20,7 +20,7 @@ export default defineApplication({
       universalIdentifier: CONSENT_SIGNING_SECRET_VARIABLE_UNIVERSAL_IDENTIFIER,
       label: 'Signing secret',
       description:
-        'A long random string that signs confirmation and preference links. Changing it makes every link sent so far stop working.',
+        'A random string of at least 32 characters that signs confirmation and preference links. Changing it makes every link sent so far stop working.',
       isSecret: true,
       isRequired: true,
     },

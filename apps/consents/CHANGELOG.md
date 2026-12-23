@@ -2,6 +2,19 @@
 
 All notable changes to this application are documented in this file.
 
+## Unreleased
+
+- The signing secret must be at least 32 characters; a shorter one counts as not set, and the pages and `POST /s/consents/changes` answer 503 until a longer one is set. Changing the secret makes every link sent so far stop working
+- A granted consent stays granted however many times a form is sent again; before, 200 repeats made it pending and sent a confirmation mail
+- A request repeated within 15 minutes of the confirmation mail keeps the link and sends no new mail
+- A confirmation link works for the request it was sent for only, and the page no longer says a subscription is confirmed when nothing was
+- Saving the preferences page changes only what the person changed on the page they saw, and keeps list memberships when the browser runs no JavaScript
+- A change added by hand without a date counts from the moment it was created
+- A rate limit or an error from Twenty is no longer read as a record that does not exist: the pages ask to try again later and `POST /s/consents/changes` answers 503
+- The hourly run sends waiting confirmation mails first and fills in at most 300 preference links per run
+- The public pages allow only their own styles, script and forms to load
+- A first name longer than 40 characters is cut off in the confirmation mail, and one that reads like a link is left out
+
 ## 0.1.0
 
 - Email types, consents and consent changes, with the status of a consent always following its history

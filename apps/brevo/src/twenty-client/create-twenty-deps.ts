@@ -2,6 +2,7 @@ import { RestApiClient } from 'twenty-client-sdk/rest';
 
 import { type SyncedList, type TwentyDeps } from 'src/types/brevo-deps';
 import { fetchAllPages, type PageGetter } from 'src/utils/fetch-all-pages.util';
+import { isNotFoundError } from 'src/utils/is-not-found-error.util';
 import { escapeLike, pickPersonByEmail } from 'src/utils/pick-person-by-email.util';
 
 type Row = { id: string } & Record<string, unknown>;
@@ -23,9 +24,25 @@ export const createTwentyDeps = (client: RestApiClient = new RestApiClient()): T
   const one = async (namePlural: string, id: string): Promise<Row | null> => {
     try {
       return Object.values((await client.get<{ data: Record<string, Row | null> }>(`/rest/${namePlural}/${id}`)).data)[0] ?? null;
-    } catch {
-      return null;
+    } catch (error) {
+      if (isNotFoundError(error)) {
+        return null;
+      }
+
+      throw error;
     }
+  };
+  // Email type id -> name, read once per run. A failed read is not kept.
+  let emailTypeNames: Promise<Map<string, unknown>> | undefined;
+  const getEmailTypeNames = () => {
+    emailTypeNames ??= list('emailTypes')
+      .then((types) => new Map(types.map((type) => [type.id, type.name])))
+      .catch((error: unknown) => {
+        emailTypeNames = undefined;
+        throw error;
+      });
+
+    return emailTypeNames;
   };
 
   return {
@@ -43,13 +60,13 @@ export const createTwentyDeps = (client: RestApiClient = new RestApiClient()): T
     },
     getConsents: async (personId) => {
       const consents = await list('consents', `personId[eq]:"${personId}"`);
-      const types = await Promise.all(consents.map((consent) => one('emailTypes', String(consent.emailTypeId))));
+      const names = consents.length > 0 ? await getEmailTypeNames() : new Map<string, unknown>();
 
-      return consents.flatMap((consent, index) =>
-        typeof types[index]?.name === 'string'
-          ? [{ emailTypeName: types[index]?.name as string, isGranted: consent.status === 'GRANTED' }]
-          : [],
-      );
+      return consents.flatMap((consent) => {
+        const emailTypeName = names.get(String(consent.emailTypeId));
+
+        return typeof emailTypeName === 'string' ? [{ emailTypeName, isGranted: consent.status === 'GRANTED' }] : [];
+      });
     },
     getList: async (listId) => {
       const row = await one('messageLists', listId);

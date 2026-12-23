@@ -1,5 +1,6 @@
 import { type BrevoDeps, type TwentyDeps } from 'src/types/brevo-deps';
 import { ensureBrevoList } from 'src/utils/ensure-brevo-list.util';
+import { normalizeEmail } from 'src/utils/normalize-email.util';
 import { syncPerson } from 'src/utils/sync-person.util';
 
 // Follows one membership of a synced list in Brevo: joining adds the contact
@@ -26,7 +27,7 @@ export const syncMembership = async (
   const person = await twenty.getPerson(personId);
 
   if (person?.email) {
-    await brevo.removeFromList(brevoListId, [person.email.toLowerCase()]);
+    await brevo.removeFromList(brevoListId, [normalizeEmail(person.email)]);
   }
 
   return { synced: Boolean(person?.email) };

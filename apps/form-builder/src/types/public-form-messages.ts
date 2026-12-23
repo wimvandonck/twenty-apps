@@ -17,6 +17,7 @@ export type PublicFormMessages = {
   invalidDateTime: string;
   invalidChoice: string;
   invalidEmail: string;
+  invalidLink: string;
   invalidCurrency: string;
   genericError: string;
   networkError: string;

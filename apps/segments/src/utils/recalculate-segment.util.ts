@@ -10,6 +10,7 @@ export type RecalculateResult = {
   added?: number;
   removed?: number;
   skipped?: number;
+  failed?: number;
   error?: string;
 };
 
@@ -21,6 +22,9 @@ export const recalculateSegment = async (
   api: TwentyApi,
   segmentId: string,
   now: Date = new Date(),
+  // isNewList: the segment was just moved to this list, so who matched
+  // before says nothing about who was taken off it by hand.
+  { isNewList = false }: { isNewList?: boolean } = {},
 ): Promise<RecalculateResult> => {
   const segment = await api.fetchSegment(segmentId);
 
@@ -40,7 +44,7 @@ export const recalculateSegment = async (
 
     const changes = computeListChanges(
       matched,
-      toIdSet(segment.matchedPersonIds),
+      isNewList ? new Set() : toIdSet(segment.matchedPersonIds),
       new Set(memberIdsByPerson.keys()),
       segment.mode === 'STATIC',
     );
@@ -51,41 +55,63 @@ export const recalculateSegment = async (
       requiredEmailTypeId ? await api.fetchConsentedPersonIds(requiredEmailTypeId) : null,
     );
 
+    // Someone who still matches another dynamic segment of this list stays.
+    const keptBySibling =
+      changes.remove.length > 0 ? await api.fetchSiblingMatchedPersonIds(segment.listId, segment.id) : new Set<string>();
+    const remove = changes.remove.filter((id) => !keptBySibling.has(id));
+
+    // One person who cannot be added or removed does not stop the others.
+    const failedAdds = new Set<string>();
+    const failedRemoves = new Set<string>();
+
     for (const personId of consent.add) {
-      await api.addListMember(segment.listId, personId);
-    }
-
-    for (const personId of changes.remove) {
-      const memberId = memberIdsByPerson.get(personId);
-
-      if (memberId) {
-        await api.removeListMember(memberId);
+      try {
+        await api.addListMember(segment.listId, personId);
+      } catch (error) {
+        failedAdds.add(personId);
+        console.error(`Segment ${segment.id}: adding person ${personId} failed`, error);
       }
     }
 
-    // People skipped for lack of consent are not remembered as matched, so
-    // they join once they give consent.
+    for (const personId of remove) {
+      const memberId = memberIdsByPerson.get(personId);
+
+      try {
+        if (memberId) {
+          await api.removeListMember(memberId);
+        }
+      } catch (error) {
+        failedRemoves.add(personId);
+        console.error(`Segment ${segment.id}: removing person ${personId} failed`, error);
+      }
+    }
+
     const skipped = new Set(consent.skipped);
+    const added = consent.add.length - failedAdds.size;
+    const removed = remove.length - failedRemoves.size;
+    const failed = failedAdds.size + failedRemoves.size;
     const skippedText = skipped.size > 0 ? `, ${skipped.size} skipped without consent` : '';
+    const failedText = failed > 0 ? `, ${failed} failed` : '';
+
+    // People skipped for lack of consent or whose add failed are not
+    // remembered as matched, so they join next time. A failed removal stays
+    // remembered, so it is tried again.
+    const remembered = [...matched].filter((id) => !skipped.has(id) && !failedAdds.has(id));
 
     await api.updateSegment(segment.id, {
       memberCount: matched.size,
       lastCalculatedAt: now.toISOString(),
-      lastResult: `${consent.add.length} joined, ${changes.remove.length} left${skippedText}`,
-      matchedPersonIds: [...matched].filter((id) => !skipped.has(id)).sort(),
+      lastResult: `${added} joined, ${removed} left${skippedText}${failedText}`,
+      matchedPersonIds: [...remembered, ...failedRemoves].sort(),
     });
 
-    return {
-      segmentId,
-      matched: matched.size,
-      added: consent.add.length,
-      removed: changes.remove.length,
-      skipped: skipped.size,
-    };
+    return { segmentId, matched: matched.size, added, removed, skipped: skipped.size, failed };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
-    await api.updateSegment(segment.id, { lastCalculatedAt: now.toISOString(), lastResult: `Error: ${message}` });
+    await api
+      .updateSegment(segment.id, { lastCalculatedAt: now.toISOString(), lastResult: `Error: ${message}` })
+      .catch((saveError: unknown) => console.error(`Segment ${segment.id}: saving the error failed`, saveError));
 
     return { segmentId, error: message };
   }

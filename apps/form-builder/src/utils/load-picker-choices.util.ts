@@ -19,13 +19,15 @@ const toMicros = (price: Money | null): number | null => {
   return Number.isFinite(micros) ? micros : Number.NaN;
 };
 
-// The REST filter for a picker's equality filters.
-export const buildPickerFilter = (filters: Array<{ fieldName: string; value: string | boolean }>): string | undefined =>
-  filters.length === 0
-    ? undefined
-    : filters
-        .map(({ fieldName, value }) => `${fieldName}[eq]:${typeof value === 'boolean' ? value : JSON.stringify(value)}`)
-        .join(',');
+// The REST filter for a picker's equality filters. A filter whose record is
+// not chosen yet has no value and is left out.
+export const buildPickerFilter = (filters: Array<{ fieldName: string; value: string | boolean }>): string | undefined => {
+  const parts = filters
+    .filter(({ value }) => value !== '')
+    .map(({ fieldName, value }) => `${fieldName}[eq]:${typeof value === 'boolean' ? value : JSON.stringify(value)}`);
+
+  return parts.length === 0 ? undefined : parts.join(',');
+};
 
 // The records every picker offers now, with their prices, sorted by name.
 export const loadPickerChoices = async (
@@ -51,6 +53,7 @@ export const loadPickerChoices = async (
           })
           // A price that cannot be read, or in another currency than the form's,
           // is left out rather than offered for free or blocking the form.
+          // Without payment settings the form has no currency: every price stays.
           .filter(
             ({ priceMicros, currencyCode }) =>
               !Number.isNaN(priceMicros) &&

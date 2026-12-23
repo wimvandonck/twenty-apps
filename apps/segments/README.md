@@ -15,12 +15,16 @@ The members end up in an ordinary Twenty list, so everything built on lists keep
 When a dynamic segment is recalculated:
 
 - people who now match and didn't before join the list
-- people who matched before and no longer do leave it
+- people who matched before and no longer do leave it, unless they still match another dynamic segment that fills the same list
 - people who still match but were removed from the list by hand, or unsubscribed, are not put back
 - people added to the list by hand who never matched are left alone
 - on a list that requires an email type in the Consents app, only people who gave that consent join. The others are skipped and join as soon as they give it
 
-**Matches**, **Last calculated** and **Last result** show the outcome. **Last result** reads, for example, "2 joined, 1 left, 3 skipped without consent", or explains what went wrong.
+**Matches**, **Last calculated** and **Last result** show the outcome. **Last result** reads, for example, "2 joined, 1 left, 3 skipped without consent", or explains what went wrong. When someone could not be added or removed it ends with "1 failed"; the next calculation tries again.
+
+When you give a dynamic segment another list, everyone who matches joins the new list. The members it put on the old list stay there; remove them by hand if you don't want them.
+
+Every 15 minutes the segments calculated longest ago go first. When there are too many to finish in one run, the rest follow in the next.
 
 # Building conditions
 
@@ -32,6 +36,8 @@ Open a segment and go to the **Conditions** tab. Choose whether people must meet
 - **Group**: a nested set of conditions with its own all or at least one.
 
 Below the conditions, the editor counts who matches and shows a few names. **Save** stores the conditions and updates the list right away.
+
+When a definition written by hand can't be read, the editor says what is wrong and keeps it as it is. Correct it in the **Definition** field, or choose **Start over** to build new conditions.
 
 # Writing a definition by hand
 
@@ -67,11 +73,12 @@ The editor stores the conditions as JSON in the segment's **Definition** field. 
 For a `related` condition:
 
 - `measure` is `{ "aggregate": "COUNT" }` by default. `SUM`, `AVG`, `MIN` and `MAX` take a `field`, such as `amount.amountMicros` for an amount or `receivedOn` for a date. Amounts are compared in whole euros.
-- `operator` is `GTE` (default), `GT`, `LTE`, `LT`, `EQ` or `NEQ`, and `value` defaults to 1. So the shortest condition means "has at least one".
+- `operator` is `GTE` (default), `GT`, `LTE`, `LT`, `EQ` or `NEQ`, and `value` defaults to 1. So the shortest condition means "has at least one". A `value` in quotes is a number when it reads as one (`"50"`) and a date otherwise (`"2026-01-31"`, `"@today-12M"`).
+- `object`, `relation`, `via` and the parts of `field` are API names: letters, digits and underscores only.
 - A count or sum of 0 also matches people without any linked record, so `"operator": "EQ", "value": 0` finds people who never donated.
 - `viewId` uses the filters of a saved view on that object. Twenty applies them itself, including relative dates.
 
-Filters use Twenty's GraphQL filter format. Anywhere in a filter or a value, `@today` and `@now` stand for today's date and the current time, optionally shifted with `+` or `-` and a number of days (`d`), weeks (`w`), months (`M`) or years (`y`): `@today-12M`, `@now-7d`.
+Filters use Twenty's GraphQL filter format. Anywhere in a filter or a value, `@today` and `@now` stand for today's date and the current time, optionally shifted with `+` or `-` and a number of days (`d`), weeks (`w`), months (`M`) or years (`y`): `@today-12M`, `@now-7d`. `@today` is the date in Belgium (Europe/Brussels). A shift in months or years that lands on a day the month doesn't have takes the month's last day: 31 March minus one month is 28 February.
 
 # Limitations
 

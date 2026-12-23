@@ -13,6 +13,7 @@ import { type FormDefinition } from 'src/types/form-definition';
 import { type FormPicker } from 'src/types/form-picker';
 import { type ObjectMetadata } from 'src/types/object-metadata';
 import { type RelationRecordLoader } from 'src/types/relation-record-loader';
+import { getPickerSourceObjects } from 'src/utils/get-picker-source-objects.util';
 import { recordLabel } from 'src/utils/record-label.util';
 import { suggestPayment } from 'src/utils/suggest-payment.util';
 import { suggestPicker } from 'src/utils/suggest-picker.util';
@@ -34,6 +35,7 @@ export const PickersSection = ({ definition, objects, loadRecords, onChange }: P
   const [filterChoices, setFilterChoices] = useState<Record<string, Array<{ value: string; label: string }>>>({});
   const selectable = objects.filter(({ isSelectable }) => isSelectable);
   const objectOptions = selectable.map(({ nameSingular, labelSingular }) => ({ value: nameSingular, label: labelSingular }));
+  const sourceOptions = getPickerSourceObjects(objects).map(({ nameSingular, labelSingular }) => ({ value: nameSingular, label: labelSingular }));
   const byPlural = (namePlural: string) => objects.find((object) => object.namePlural === namePlural);
   const source = objects.find(({ nameSingular }) => nameSingular === sourceName);
   const line = objects.find(({ nameSingular }) => nameSingular === lineName);
@@ -282,7 +284,7 @@ export const PickersSection = ({ definition, objects, loadRecords, onChange }: P
       })}
       <div style={cardStyle}>
         <div style={gridStyle}>
-          <OptionSelect label={t('Choose from')} value={sourceName} placeholder={t('Choose an object')} options={objectOptions} onChange={setSourceName} />
+          <OptionSelect label={t('Choose from')} value={sourceName} placeholder={t('Choose an object')} options={sourceOptions} onChange={setSourceName} />
           <OptionSelect label={t('Each choice becomes a')} value={lineName} placeholder={t('Choose an object')} options={objectOptions} onChange={setLineName} />
           <div>
             <Button disabled={suggestion === null} onClick={addPicker}>

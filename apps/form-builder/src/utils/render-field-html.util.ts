@@ -9,15 +9,16 @@ const INPUT_TYPES: Partial<Record<FormField['type'], string>> = {
   NUMBER: 'number',
   EMAILS: 'email',
   PHONES: 'tel',
-  LINKS: 'url',
 };
 
 // One labelled control of the public form. recordKey and field names are
-// identifiers, but every value is escaped anyway.
+// identifiers, but every value is escaped anyway. countsTowardsTotal marks an
+// amount the page adds to the total it shows.
 export const renderFieldHtml = (
   recordKey: string,
   field: FormField,
   messages: PublicFormMessages,
+  countsTowardsTotal = false,
 ): string => {
   const id = escapeHtml(`${recordKey}-${field.name}`);
   const target = `data-record="${escapeHtml(recordKey)}" data-field="${escapeHtml(field.name)}"`;
@@ -39,8 +40,8 @@ export const renderFieldHtml = (
       chosen: defaults.includes(option.value),
     }));
 
-  const part = (name: string, partLabel: string, type = 'text', partRequired = required) =>
-    `<div><label for="${id}-${name}">${escapeHtml(partLabel)}</label><input id="${id}-${name}" type="${type}" ${target} data-part="${name}"${type === 'number' ? ' step="any"' : ''}${parts[name] ? ` value="${escapeHtml(parts[name])}"` : ''}${partRequired}></div>`;
+  const part = (name: string, partLabel: string, type = 'text', partRequired = required, marker = '') =>
+    `<div><label for="${id}-${name}">${escapeHtml(partLabel)}</label><input id="${id}-${name}" type="${type}" ${target} data-part="${name}"${marker}${type === 'number' ? ' step="any"' : ''}${parts[name] ? ` value="${escapeHtml(parts[name])}"` : ''}${partRequired}></div>`;
 
   switch (field.type) {
     case 'BOOLEAN':
@@ -66,12 +67,12 @@ export const renderFieldHtml = (
     case 'FULL_NAME':
       return `<fieldset><legend>${label}</legend><div class="row">${part('firstName', messages.firstName)}${part('lastName', messages.lastName)}</div></fieldset>`;
     case 'CURRENCY':
-      return `<fieldset><legend>${label}</legend><div class="row">${part('amount', messages.amount, 'number')}<div><label for="${id}-currencyCode">${escapeHtml(messages.currency)}</label><select id="${id}-currencyCode" ${target} data-part="currencyCode">${CURRENCY_CODES.map(
+      return `<fieldset><legend>${label}</legend><div class="row">${part('amount', messages.amount, 'number', required, countsTowardsTotal ? ' data-counts' : '')}<div><label for="${id}-currencyCode">${escapeHtml(messages.currency)}</label><select id="${id}-currencyCode" ${target} data-part="currencyCode">${CURRENCY_CODES.map(
         (code) => `<option value="${code}"${parts.currencyCode === code ? ' selected' : ''}>${code}</option>`,
       ).join('')}</select></div></div></fieldset>`;
     case 'ADDRESS':
       return `<fieldset><legend>${label}</legend><div class="row">${part('street', messages.street)}${part('postcode', messages.postcode, 'text', '')}${part('city', messages.city, 'text', '')}${part('country', messages.country, 'text', '')}</div></fieldset>`;
     default:
-      return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${INPUT_TYPES[field.type] ?? 'text'}" ${target}${field.type === 'NUMBER' ? ' step="any"' : ''}${value}${required}></div>`;
+      return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${INPUT_TYPES[field.type] ?? 'text'}" ${target}${field.type === 'NUMBER' ? ' step="any"' : ''}${field.type === 'LINKS' ? ' inputmode="url" autocomplete="url"' : ''}${value}${required}></div>`;
   }
 };

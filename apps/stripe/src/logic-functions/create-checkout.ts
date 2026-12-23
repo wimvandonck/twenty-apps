@@ -3,29 +3,22 @@ import { type RoutePayload } from 'twenty-sdk/logic-function';
 
 import { createStripeDeps } from 'src/twenty-client/create-stripe-deps';
 import { jsonResponse } from 'src/utils/json-response.util';
+import { parseCheckoutRequest } from 'src/utils/parse-checkout-request.util';
 import { readStripeConfig } from 'src/utils/read-stripe-config.util';
 import { startCheckout } from 'src/utils/start-checkout.util';
 
-const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined);
-
 // Other apps, such as the form builder, open a Stripe Checkout for a payment here.
 const handler = async (event: RoutePayload) => {
-  const body = (event.body ?? {}) as Record<string, unknown>;
-  const paymentId = text(body.paymentId);
+  const request = parseCheckoutRequest((event.body ?? {}) as Record<string, unknown>);
 
-  if (!paymentId) {
-    return jsonResponse(400, { ok: false, error: 'paymentId is required' });
+  if (!request.ok) {
+    return jsonResponse(400, request);
   }
 
   const config = readStripeConfig();
 
   try {
-    const result = await startCheckout(createStripeDeps(config), config, {
-      paymentId,
-      successUrl: text(body.successUrl),
-      cancelUrl: text(body.cancelUrl),
-      locale: text(body.locale),
-    });
+    const result = await startCheckout(createStripeDeps(config), config, request.input);
 
     return jsonResponse(result.ok ? 200 : 400, result);
   } catch (error) {

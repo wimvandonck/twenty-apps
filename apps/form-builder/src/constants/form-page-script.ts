@@ -1,3 +1,5 @@
+import { HONEYPOT_FIELD_NAME } from 'src/constants/honeypot-field-name';
+
 // Runs in the visitor's browser. Fills in defaults that depend on the
 // visitor's clock and values passed in the link, shows the steps one at a
 // time, collects the inputs into the submission shape, posts it back to the
@@ -165,6 +167,15 @@ export const FORM_PAGE_SCRIPT = `
       var quantity = input.type === 'radio' ? (input.checked ? 1 : 0) : Math.max(0, parseInt(input.value, 10) || 0);
       micros += quantity * Number(input.dataset.price || 0);
     });
+    // Amounts that count, as the server adds them: only above zero and in the total's currency.
+    form.querySelectorAll('[data-counts]').forEach(function (input) {
+      var currency = form.querySelector('[data-record="' + input.dataset.record + '"][data-field="' + input.dataset.field + '"][data-part="currencyCode"]');
+      var entered = Number(input.value);
+      if (input.value !== '' && isFinite(entered) && entered > 0 && currency && currency.value === totalElement.dataset.currency) {
+        micros += Math.round(entered * 1000000);
+      }
+    });
+    micros += Number(totalElement.dataset.base || 0);
     var amount = micros / 1000000;
     var text;
     try {
@@ -175,11 +186,8 @@ export const FORM_PAGE_SCRIPT = `
     totalElement.querySelector('[data-total-amount]').textContent = text;
   }
 
-  form.querySelectorAll('[data-picker]').forEach(function (input) {
-    input.addEventListener('input', updateTotal);
-    input.addEventListener('change', updateTotal);
-  });
-  updateTotal();
+  form.addEventListener('input', updateTotal);
+  form.addEventListener('change', updateTotal);
 
   function collectConsents() {
     var consents = {};
@@ -216,7 +224,7 @@ export const FORM_PAGE_SCRIPT = `
     fetch(window.location.pathname, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ values: collect(), lists: collectLists(), consents: collectConsents(), picks: collectPicks(), website: form.elements.website.value, language: document.documentElement.lang })
+      body: JSON.stringify({ values: collect(), lists: collectLists(), consents: collectConsents(), picks: collectPicks(), ${JSON.stringify(HONEYPOT_FIELD_NAME)}: form.elements[${JSON.stringify(HONEYPOT_FIELD_NAME)}].value, language: document.documentElement.lang })
     })
       .then(function (response) {
         return response.json().catch(function () { return {}; }).then(function (body) {
@@ -243,6 +251,7 @@ export const FORM_PAGE_SCRIPT = `
   });
 
   prefill();
+  updateTotal();
   showStep(0, false);
   window.addEventListener('load', reportHeight);
   window.addEventListener('resize', reportHeight);

@@ -14,6 +14,7 @@ import { applyStatus } from 'src/utils/apply-status.util';
 import { buildConfirmationUrl } from 'src/utils/build-confirmation-url.util';
 import { deriveStatus } from 'src/utils/derive-status.util';
 import { getPublicMessages } from 'src/utils/get-public-messages.util';
+import { isConfirmationRecent } from 'src/utils/is-confirmation-recent.util';
 import { sendConfirmation } from 'src/utils/send-confirmation.util';
 
 export type RecordChangesResult = {
@@ -24,7 +25,9 @@ export type RecordChangesResult = {
 
 // Records the changes of one request: each becomes a change on the person's
 // consent for that email type, and the consent takes the status its history
-// leads to. Requests share one submission, confirmed by one mail.
+// leads to. Requests share one submission, confirmed by one mail. A consent
+// that got its confirmation link moments ago keeps it and gets no new mail,
+// so repeating a public form cannot flood someone's mailbox.
 export const recordChanges = async (
   store: RecordStore,
   config: AppConfig,
@@ -37,6 +40,7 @@ export const recordChanges = async (
   const confirmationUrl = buildConfirmationUrl(config.publicBaseUrl, submissionId, config.signingSecret, now);
   const consents: RecordChangesResult['consents'] = [];
   let needsConfirmation = false;
+  let recentlySent = false;
 
   for (const change of request.changes) {
     const { emailTypeId, ...input } = change;
@@ -51,10 +55,19 @@ export const recordChanges = async (
     });
 
     const status = deriveStatus((await fetchChanges(store, consent.id)).map((entry) => entry.action));
+    const keepsLink = status === 'PENDING' && isConfirmationRecent(consent, config, now);
 
-    await updateConsent(store, consent.id, applyStatus(consent, status, nowIso, confirmationUrl));
+    await updateConsent(
+      store,
+      consent.id,
+      applyStatus(consent, status, nowIso, keepsLink ? consent.confirmationUrl : confirmationUrl),
+    );
     consents.push({ emailTypeId, status });
-    needsConfirmation ||= input.action === 'REQUESTED' && status === 'PENDING';
+
+    if (input.action === 'REQUESTED' && status === 'PENDING') {
+      needsConfirmation ||= !keepsLink;
+      recentlySent ||= keepsLink;
+    }
   }
 
   const language = request.changes.find((change) => change.language)?.language;
@@ -65,7 +78,9 @@ export const recordChanges = async (
         { personId: request.personId, submissionId, locale: getPublicMessages(language, undefined).locale },
         now,
       )
-    : null;
+    : recentlySent
+      ? { sent: false as const, retry: false, reason: 'recently-sent' }
+      : null;
 
   return { consents, confirmation };
 };

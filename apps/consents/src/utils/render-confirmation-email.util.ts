@@ -3,6 +3,7 @@ import { type PublicLocale } from 'src/types/public-messages';
 import { escapeHtml } from 'src/utils/escape-html.util';
 import { fillTemplate } from 'src/utils/fill-template.util';
 import { getPublicMessages } from 'src/utils/get-public-messages.util';
+import { mailFirstName } from 'src/utils/mail-first-name.util';
 
 export type ConfirmationEmailInput = {
   firstName: string;
@@ -14,8 +15,9 @@ export type ConfirmationEmailInput = {
 
 export const renderConfirmationEmail = (input: ConfirmationEmailInput): Omit<EmailMessage, 'to'> => {
   const { messages } = getPublicMessages(input.locale, undefined);
-  const values = { organization: input.organizationName, firstName: input.firstName };
-  const greeting = fillTemplate(input.firstName ? messages.emailGreeting : messages.emailGreetingNoName, values);
+  const firstName = mailFirstName(input.firstName);
+  const values = { organization: input.organizationName, firstName };
+  const greeting = fillTemplate(firstName ? messages.emailGreeting : messages.emailGreetingNoName, values);
   const intro = fillTemplate(messages.emailIntro, values);
   const escapedUrl = escapeHtml(input.confirmationUrl);
   const html = `<!doctype html><html lang="${input.locale}"><body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#333">

@@ -2,6 +2,11 @@
 
 All notable changes to this application are documented in this file.
 
+## Unreleased
+
+- A payment status change that arrives late or out of order no longer sets a paid registration back to unpaid
+- The nightly expiry updates memberships ten at a time, and one that fails no longer stops the rest
+
 ## 0.2.0
 
 - Membership types and memberships, for people or companies, linked to a payment

@@ -4,6 +4,11 @@ const MATCHES = ['ALL', 'ANY'];
 const OPERATORS = ['GTE', 'GT', 'LTE', 'LT', 'EQ', 'NEQ'];
 const AGGREGATES = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX'];
 
+// These are written into the GraphQL query as they are.
+const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+const isName = (value: unknown): value is string => typeof value === 'string' && NAME.test(value);
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -22,11 +27,11 @@ const checkCondition = (condition: unknown, path: string): Condition => {
 
   switch (condition.type) {
     case 'related': {
-      if (typeof condition.object !== 'string' || typeof condition.relation !== 'string') {
+      if (!isName(condition.object) || !isName(condition.relation)) {
         throw new Error(`${path}: give the linked object and the field that points at the person`);
       }
 
-      if (condition.via !== undefined && typeof condition.via !== 'string') {
+      if (condition.via !== undefined && !isName(condition.via)) {
         throw new Error(`${path}: via must be the name of a field on the person`);
       }
 
@@ -41,8 +46,8 @@ const checkCondition = (condition: unknown, path: string): Condition => {
           throw new Error(`${path}: measure needs an aggregate: COUNT, SUM, AVG, MIN or MAX`);
         }
 
-        if (measure.aggregate !== 'COUNT' && typeof measure.field !== 'string') {
-          throw new Error(`${path}: ${String(measure.aggregate)} needs a field`);
+        if (measure.aggregate !== 'COUNT' && !(typeof measure.field === 'string' && measure.field.split('.').every(isName))) {
+          throw new Error(`${path}: ${String(measure.aggregate)} needs a field, such as amount.amountMicros`);
         }
       }
 

@@ -1,3 +1,4 @@
+import { MIN_SIGNING_SECRET_LENGTH } from 'src/constants/min-signing-secret-length';
 import { type AppConfig } from 'src/types/app-config';
 
 const value = (raw: string | undefined) => (raw && raw.trim() !== '' ? raw.trim() : null);
@@ -6,8 +7,10 @@ const value = (raw: string | undefined) => (raw && raw.trim() !== '' ? raw.trim(
 export const readAppConfig = (env: Record<string, string | undefined> = process.env): AppConfig => {
   const signingSecret = value(env.CONSENT_SIGNING_SECRET);
 
-  if (!signingSecret) {
-    throw new Error('The CONSENT_SIGNING_SECRET setting of the Consents app is empty');
+  if (!signingSecret || signingSecret.length < MIN_SIGNING_SECRET_LENGTH) {
+    throw new Error(
+      `The CONSENT_SIGNING_SECRET setting of the Consents app is empty or shorter than ${MIN_SIGNING_SECRET_LENGTH} characters`,
+    );
   }
 
   return {
@@ -20,7 +23,7 @@ export const readAppConfig = (env: Record<string, string | undefined> = process.
   };
 };
 
-// The settings, or null while the signing secret is not set yet.
+// The settings, or null while the signing secret is not set yet or too short.
 export const readAppConfigOrNull = (env: Record<string, string | undefined> = process.env): AppConfig | null => {
   try {
     return readAppConfig(env);

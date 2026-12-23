@@ -24,9 +24,10 @@ describe('renderConfirmationEmail', () => {
   });
 
   it('escapes names in the HTML', () => {
-    const email = renderConfirmationEmail({ ...input, firstName: '<b>Ann & co</b>' });
+    // No closing tag: a name with a slash is left out of the mail altogether.
+    const email = renderConfirmationEmail({ ...input, firstName: '<b>Ann & co<b>' });
 
-    expect(email.html).toContain('&lt;b&gt;Ann &amp; co&lt;/b&gt;');
+    expect(email.html).toContain('&lt;b&gt;Ann &amp; co&lt;b&gt;');
     expect(email.html).not.toContain('<b>Ann');
   });
 

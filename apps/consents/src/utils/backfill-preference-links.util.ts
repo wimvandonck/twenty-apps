@@ -5,12 +5,18 @@ import { buildPreferencesUrl } from 'src/utils/build-preferences-url.util';
 const BATCH_SIZE = 100;
 const MAX_BATCHES = 1000;
 
-// Gives every person without a preferences link one. Returns how many got one.
-export const backfillPreferenceLinks = async (store: RecordStore, config: AppConfig): Promise<number> => {
+// Gives every person without a preferences link one, or at most `max` of
+// them. Returns how many got one.
+export const backfillPreferenceLinks = async (
+  store: RecordStore,
+  config: AppConfig,
+  max = Number.POSITIVE_INFINITY,
+): Promise<number> => {
   let updated = 0;
 
-  for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
-    const people = await store.find('people', { preferencesUrl: null }, { limit: BATCH_SIZE });
+  for (let batch = 0; batch < MAX_BATCHES && updated < max; batch += 1) {
+    const size = Math.min(BATCH_SIZE, max - updated);
+    const people = await store.find('people', { preferencesUrl: null }, { limit: size });
 
     for (const person of people) {
       await store.update('people', person.id, {
@@ -20,7 +26,7 @@ export const backfillPreferenceLinks = async (store: RecordStore, config: AppCon
 
     updated += people.length;
 
-    if (people.length < BATCH_SIZE) {
+    if (people.length < size) {
       break;
     }
   }
