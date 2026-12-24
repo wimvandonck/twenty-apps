@@ -14,6 +14,7 @@ import { applyStatus } from 'src/utils/apply-status.util';
 import { buildConfirmationUrl } from 'src/utils/build-confirmation-url.util';
 import { deriveStatus } from 'src/utils/derive-status.util';
 import { getPublicMessages } from 'src/utils/get-public-messages.util';
+import { handleStatusEdit } from 'src/utils/handle-status-edit.util';
 import { isConfirmationRecent } from 'src/utils/is-confirmation-recent.util';
 import { sendConfirmation } from 'src/utils/send-confirmation.util';
 
@@ -45,6 +46,12 @@ export const recordChanges = async (
   for (const change of request.changes) {
     const { emailTypeId, ...input } = change;
     const consent = await findOrCreateConsent(store, request.personId, emailTypeId);
+
+    // A withdrawal set by hand may not be in the history yet. Without it a
+    // request, which anyone can send, would bring an older grant back.
+    if (consent.status === 'WITHDRAWN') {
+      await handleStatusEdit(store, config, consent.id, now);
+    }
 
     await createConsentChange(store, consent.id, {
       ...input,

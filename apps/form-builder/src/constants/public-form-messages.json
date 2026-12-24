@@ -28,7 +28,9 @@
     "free": "Free",
     "tooMany": "You can choose at most {max} items at once",
     "tooManySubmissions": "This form was sent too often in a short time. Please try again in ten minutes.",
-    "paymentNotStarted": "Your form was received, but the online payment could not be started. Please contact us to pay."
+    "paymentNotStarted": "Your form was received, but the online payment could not be started. Please contact us to pay.",
+    "invalidPhone": "{label} must be a phone number, such as +32 470 12 34 56",
+    "goToPayment": "Go to payment"
   },
   "af-ZA": {
     "firstName": "Voornaam",
@@ -55,7 +57,9 @@
     "unavailableText": "Hierdie vorm bestaan nie of is nie gepubliseer nie.",
     "misconfigured": "Hierdie vorm is verkeerd opgestel.",
     "tooManySubmissions": "Hierdie vorm is te dikwels in ’n kort tyd gestuur. Probeer asseblief oor tien minute weer.",
-    "paymentNotStarted": "Ons het jou vorm ontvang, maar die aanlyn betaling kon nie begin nie. Kontak ons asseblief om te betaal."
+    "paymentNotStarted": "Ons het jou vorm ontvang, maar die aanlyn betaling kon nie begin nie. Kontak ons asseblief om te betaal.",
+    "invalidPhone": "{label} moet ’n telefoonnommer wees, soos +32 470 12 34 56",
+    "goToPayment": "Gaan na betaling"
   },
   "ar-SA": {
     "firstName": "الاسم الأول",
@@ -82,7 +86,9 @@
     "unavailableText": "هذا النموذج غير موجود أو غير منشور.",
     "misconfigured": "هذا النموذج مُعدّ بشكل غير صحيح.",
     "tooManySubmissions": "تم إرسال هذا النموذج مرات كثيرة خلال وقت قصير. يرجى المحاولة مرة أخرى بعد عشر دقائق.",
-    "paymentNotStarted": "تم استلام النموذج، لكن تعذر بدء الدفع عبر الإنترنت. يرجى التواصل معنا للدفع."
+    "paymentNotStarted": "تم استلام النموذج، لكن تعذر بدء الدفع عبر الإنترنت. يرجى التواصل معنا للدفع.",
+    "invalidPhone": "الحقل «{label}» يجب أن يكون رقم هاتف، مثل ⁦+32 470 12 34 56⁩",
+    "goToPayment": "الانتقال إلى الدفع"
   },
   "ca-ES": {
     "firstName": "Nom",
@@ -109,7 +115,9 @@
     "unavailableText": "Aquest formulari no existeix o no està publicat.",
     "misconfigured": "Aquest formulari està mal configurat.",
     "tooManySubmissions": "Aquest formulari s’ha enviat massa vegades en poc temps. Torneu-ho a provar d’aquí a deu minuts.",
-    "paymentNotStarted": "Hem rebut el formulari, però no s’ha pogut iniciar el pagament en línia. Contacteu amb nosaltres per pagar."
+    "paymentNotStarted": "Hem rebut el formulari, però no s’ha pogut iniciar el pagament en línia. Contacteu amb nosaltres per pagar.",
+    "invalidPhone": "{label} ha de ser un número de telèfon, com ara +32 470 12 34 56",
+    "goToPayment": "Ves al pagament"
   },
   "cs-CZ": {
     "firstName": "Jméno",
@@ -136,7 +144,9 @@
     "unavailableText": "Tento formulář neexistuje nebo není zveřejněn.",
     "misconfigured": "Tento formulář je chybně nastaven.",
     "tooManySubmissions": "Tento formulář byl během krátké doby odeslán příliš často. Zkuste to prosím znovu za deset minut.",
-    "paymentNotStarted": "Formulář jsme přijali, ale online platbu se nepodařilo zahájit. Kontaktujte nás prosím kvůli platbě."
+    "paymentNotStarted": "Formulář jsme přijali, ale online platbu se nepodařilo zahájit. Kontaktujte nás prosím kvůli platbě.",
+    "invalidPhone": "Pole {label} musí být telefonní číslo, například +32 470 12 34 56",
+    "goToPayment": "Přejít k platbě"
   },
   "da-DK": {
     "firstName": "Fornavn",
@@ -163,7 +173,9 @@
     "unavailableText": "Denne formular findes ikke eller er ikke udgivet.",
     "misconfigured": "Denne formular er konfigureret forkert.",
     "tooManySubmissions": "Denne formular er sendt for mange gange på kort tid. Prøv igen om ti minutter.",
-    "paymentNotStarted": "Vi har modtaget din formular, men onlinebetalingen kunne ikke startes. Kontakt os for at betale."
+    "paymentNotStarted": "Vi har modtaget din formular, men onlinebetalingen kunne ikke startes. Kontakt os for at betale.",
+    "invalidPhone": "{label} skal være et telefonnummer, f.eks. +32 470 12 34 56",
+    "goToPayment": "Gå til betaling"
   },
   "de-DE": {
     "firstName": "Vorname",
@@ -194,7 +206,9 @@
     "free": "Kostenlos",
     "tooMany": "Sie können höchstens {max} Artikel auf einmal wählen",
     "tooManySubmissions": "Dieses Formular wurde in kurzer Zeit zu oft gesendet. Bitte versuchen Sie es in zehn Minuten erneut.",
-    "paymentNotStarted": "Ihr Formular ist eingegangen, aber die Onlinezahlung konnte nicht gestartet werden. Bitte kontaktieren Sie uns, um zu bezahlen."
+    "paymentNotStarted": "Ihr Formular ist eingegangen, aber die Onlinezahlung konnte nicht gestartet werden. Bitte kontaktieren Sie uns, um zu bezahlen.",
+    "invalidPhone": "{label} muss eine Telefonnummer sein, zum Beispiel +32 470 12 34 56",
+    "goToPayment": "Zur Zahlung"
   },
   "el-GR": {
     "firstName": "Όνομα",
@@ -221,7 +235,9 @@
     "unavailableText": "Αυτή η φόρμα δεν υπάρχει ή δεν έχει δημοσιευτεί.",
     "misconfigured": "Αυτή η φόρμα έχει ρυθμιστεί λανθασμένα.",
     "tooManySubmissions": "Αυτή η φόρμα στάλθηκε πάρα πολλές φορές σε σύντομο διάστημα. Δοκιμάστε ξανά σε δέκα λεπτά.",
-    "paymentNotStarted": "Λάβαμε τη φόρμα σας, αλλά η ηλεκτρονική πληρωμή δεν μπόρεσε να ξεκινήσει. Επικοινωνήστε μαζί μας για να πληρώσετε."
+    "paymentNotStarted": "Λάβαμε τη φόρμα σας, αλλά η ηλεκτρονική πληρωμή δεν μπόρεσε να ξεκινήσει. Επικοινωνήστε μαζί μας για να πληρώσετε.",
+    "invalidPhone": "Το πεδίο «{label}» πρέπει να είναι αριθμός τηλεφώνου, όπως +32 470 12 34 56",
+    "goToPayment": "Μετάβαση στην πληρωμή"
   },
   "es-ES": {
     "firstName": "Nombre",
@@ -251,7 +267,9 @@
     "total": "Total",
     "free": "Gratis",
     "tooManySubmissions": "Este formulario se ha enviado demasiadas veces en poco tiempo. Inténtelo de nuevo en diez minutos.",
-    "paymentNotStarted": "Hemos recibido su formulario, pero no se ha podido iniciar el pago en línea. Póngase en contacto con nosotros para pagar."
+    "paymentNotStarted": "Hemos recibido su formulario, pero no se ha podido iniciar el pago en línea. Póngase en contacto con nosotros para pagar.",
+    "invalidPhone": "{label} debe ser un número de teléfono, como +32 470 12 34 56",
+    "goToPayment": "Ir al pago"
   },
   "fa-IR": {
     "firstName": "نام",
@@ -278,7 +296,9 @@
     "unavailableText": "این فرم وجود ندارد یا منتشر نشده است.",
     "misconfigured": "این فرم نادرست پیکربندی شده است.",
     "tooManySubmissions": "این فرم در مدت کوتاهی بیش از حد ارسال شده است. لطفاً ده دقیقهٔ دیگر دوباره تلاش کنید.",
-    "paymentNotStarted": "فرم شما دریافت شد، اما پرداخت آنلاین آغاز نشد. لطفاً برای پرداخت با ما تماس بگیرید."
+    "paymentNotStarted": "فرم شما دریافت شد، اما پرداخت آنلاین آغاز نشد. لطفاً برای پرداخت با ما تماس بگیرید.",
+    "invalidPhone": "فیلد «{label}» باید شماره تلفن باشد، مانند ⁦+32 470 12 34 56⁩",
+    "goToPayment": "رفتن به پرداخت"
   },
   "fi-FI": {
     "firstName": "Etunimi",
@@ -305,7 +325,9 @@
     "unavailableText": "Tätä lomaketta ei ole tai sitä ei ole julkaistu.",
     "misconfigured": "Tämän lomakkeen asetukset ovat virheelliset.",
     "tooManySubmissions": "Tämä lomake on lähetetty liian monta kertaa lyhyessä ajassa. Yritä uudelleen kymmenen minuutin kuluttua.",
-    "paymentNotStarted": "Lomakkeesi on vastaanotettu, mutta verkkomaksua ei voitu aloittaa. Ota meihin yhteyttä maksaaksesi."
+    "paymentNotStarted": "Lomakkeesi on vastaanotettu, mutta verkkomaksua ei voitu aloittaa. Ota meihin yhteyttä maksaaksesi.",
+    "invalidPhone": "{label}: arvon on oltava puhelinnumero, esimerkiksi +32 470 12 34 56",
+    "goToPayment": "Siirry maksamaan"
   },
   "fr-FR": {
     "firstName": "Prénom",
@@ -336,7 +358,9 @@
     "free": "Gratuit",
     "tooMany": "Vous pouvez choisir au maximum {max} articles à la fois",
     "tooManySubmissions": "Ce formulaire a été envoyé trop souvent en peu de temps. Veuillez réessayer dans dix minutes.",
-    "paymentNotStarted": "Votre formulaire a bien été reçu, mais le paiement en ligne n’a pas pu démarrer. Veuillez nous contacter pour payer."
+    "paymentNotStarted": "Votre formulaire a bien été reçu, mais le paiement en ligne n’a pas pu démarrer. Veuillez nous contacter pour payer.",
+    "invalidPhone": "{label} doit être un numéro de téléphone, par exemple +32 470 12 34 56",
+    "goToPayment": "Passer au paiement"
   },
   "he-IL": {
     "firstName": "שם פרטי",
@@ -363,7 +387,9 @@
     "unavailableText": "הטופס הזה אינו קיים או שלא פורסם.",
     "misconfigured": "הטופס הזה מוגדר באופן שגוי.",
     "tooManySubmissions": "הטופס נשלח יותר מדי פעמים בזמן קצר. נסו שוב בעוד עשר דקות.",
-    "paymentNotStarted": "הטופס התקבל, אך לא ניתן היה להתחיל את התשלום המקוון. צרו איתנו קשר כדי לשלם."
+    "paymentNotStarted": "הטופס התקבל, אך לא ניתן היה להתחיל את התשלום המקוון. צרו איתנו קשר כדי לשלם.",
+    "invalidPhone": "השדה ״{label}״ חייב להיות מספר טלפון, כגון ⁦+32 470 12 34 56⁩",
+    "goToPayment": "מעבר לתשלום"
   },
   "hu-HU": {
     "firstName": "Keresztnév",
@@ -390,7 +416,9 @@
     "unavailableText": "Ez az űrlap nem létezik, vagy nincs közzétéve.",
     "misconfigured": "Ez az űrlap hibásan van beállítva.",
     "tooManySubmissions": "Ezt az űrlapot rövid idő alatt túl sokszor küldték el. Kérjük, próbálja újra tíz perc múlva.",
-    "paymentNotStarted": "Az űrlapot megkaptuk, de az online fizetést nem sikerült elindítani. Kérjük, lépjen kapcsolatba velünk a fizetéshez."
+    "paymentNotStarted": "Az űrlapot megkaptuk, de az online fizetést nem sikerült elindítani. Kérjük, lépjen kapcsolatba velünk a fizetéshez.",
+    "invalidPhone": "A(z) {label} mezőnek telefonszámnak kell lennie, például +32 470 12 34 56",
+    "goToPayment": "Tovább a fizetéshez"
   },
   "hy-AM": {
     "firstName": "Անուն",
@@ -417,7 +445,9 @@
     "unavailableText": "Այս ձևը գոյություն չունի կամ հրապարակված չէ։",
     "misconfigured": "Այս ձևը սխալ է կարգավորված։",
     "tooManySubmissions": "Այս ձևը կարճ ժամանակում չափազանց հաճախ է ուղարկվել։ Խնդրում ենք կրկին փորձել տասը րոպեից։",
-    "paymentNotStarted": "Ձեր ձևը ստացվել է, բայց առցանց վճարումը հնարավոր չեղավ սկսել։ Վճարելու համար խնդրում ենք կապվել մեզ հետ։"
+    "paymentNotStarted": "Ձեր ձևը ստացվել է, բայց առցանց վճարումը հնարավոր չեղավ սկսել։ Վճարելու համար խնդրում ենք կապվել մեզ հետ։",
+    "invalidPhone": "«{label}» դաշտը պետք է լինի հեռախոսահամար, օրինակ՝ +32 470 12 34 56",
+    "goToPayment": "Անցնել վճարմանը"
   },
   "it-IT": {
     "firstName": "Nome",
@@ -444,7 +474,9 @@
     "unavailableText": "Questo modulo non esiste o non è pubblicato.",
     "misconfigured": "Questo modulo non è configurato correttamente.",
     "tooManySubmissions": "Questo modulo è stato inviato troppe volte in poco tempo. Riprova tra dieci minuti.",
-    "paymentNotStarted": "Il modulo è stato ricevuto, ma non è stato possibile avviare il pagamento online. Contattaci per pagare."
+    "paymentNotStarted": "Il modulo è stato ricevuto, ma non è stato possibile avviare il pagamento online. Contattaci per pagare.",
+    "invalidPhone": "{label} deve essere un numero di telefono, ad esempio +32 470 12 34 56",
+    "goToPayment": "Vai al pagamento"
   },
   "ja-JP": {
     "firstName": "名",
@@ -471,7 +503,9 @@
     "unavailableText": "このフォームは存在しないか、公開されていません。",
     "misconfigured": "このフォームの設定に誤りがあります。",
     "tooManySubmissions": "このフォームは短時間に何度も送信されました。10分後にもう一度お試しください。",
-    "paymentNotStarted": "フォームは受け付けましたが、オンライン決済を開始できませんでした。お支払いについてはお問い合わせください。"
+    "paymentNotStarted": "フォームは受け付けましたが、オンライン決済を開始できませんでした。お支払いについてはお問い合わせください。",
+    "invalidPhone": "{label}には電話番号を入力してください（例: +32 470 12 34 56）",
+    "goToPayment": "お支払いへ進む"
   },
   "ko-KR": {
     "firstName": "이름",
@@ -498,7 +532,9 @@
     "unavailableText": "이 양식은 존재하지 않거나 게시되지 않았습니다.",
     "misconfigured": "이 양식이 잘못 구성되었습니다.",
     "tooManySubmissions": "짧은 시간에 이 양식이 너무 많이 제출되었습니다. 10분 후에 다시 시도해 주세요.",
-    "paymentNotStarted": "양식이 접수되었지만 온라인 결제를 시작할 수 없었습니다. 결제하려면 문의해 주세요."
+    "paymentNotStarted": "양식이 접수되었지만 온라인 결제를 시작할 수 없었습니다. 결제하려면 문의해 주세요.",
+    "invalidPhone": "{label}: 전화번호를 입력해야 합니다(예: +32 470 12 34 56)",
+    "goToPayment": "결제로 이동"
   },
   "nl-NL": {
     "firstName": "Voornaam",
@@ -529,7 +565,9 @@
     "free": "Gratis",
     "tooMany": "Je kunt maximaal {max} items tegelijk kiezen",
     "tooManySubmissions": "Dit formulier is in korte tijd te vaak verstuurd. Probeer het over tien minuten opnieuw.",
-    "paymentNotStarted": "Je formulier is ontvangen, maar de online betaling kon niet starten. Neem contact met ons op om te betalen."
+    "paymentNotStarted": "Je formulier is ontvangen, maar de online betaling kon niet starten. Neem contact met ons op om te betalen.",
+    "invalidPhone": "{label} moet een telefoonnummer zijn, zoals +32 470 12 34 56",
+    "goToPayment": "Naar de betaling"
   },
   "no-NO": {
     "firstName": "Fornavn",
@@ -556,7 +594,9 @@
     "unavailableText": "Dette skjemaet finnes ikke eller er ikke publisert.",
     "misconfigured": "Dette skjemaet er feil konfigurert.",
     "tooManySubmissions": "Dette skjemaet er sendt for mange ganger på kort tid. Prøv igjen om ti minutter.",
-    "paymentNotStarted": "Vi har mottatt skjemaet ditt, men nettbetalingen kunne ikke startes. Kontakt oss for å betale."
+    "paymentNotStarted": "Vi har mottatt skjemaet ditt, men nettbetalingen kunne ikke startes. Kontakt oss for å betale.",
+    "invalidPhone": "{label} må være et telefonnummer, for eksempel +32 470 12 34 56",
+    "goToPayment": "Gå til betaling"
   },
   "pl-PL": {
     "firstName": "Imię",
@@ -583,7 +623,9 @@
     "unavailableText": "Ten formularz nie istnieje lub nie jest opublikowany.",
     "misconfigured": "Ten formularz jest nieprawidłowo skonfigurowany.",
     "tooManySubmissions": "Ten formularz wysłano zbyt wiele razy w krótkim czasie. Spróbuj ponownie za dziesięć minut.",
-    "paymentNotStarted": "Otrzymaliśmy formularz, ale nie udało się rozpocząć płatności online. Skontaktuj się z nami, aby zapłacić."
+    "paymentNotStarted": "Otrzymaliśmy formularz, ale nie udało się rozpocząć płatności online. Skontaktuj się z nami, aby zapłacić.",
+    "invalidPhone": "Pole {label} musi być numerem telefonu, na przykład +32 470 12 34 56",
+    "goToPayment": "Przejdź do płatności"
   },
   "pt-BR": {
     "firstName": "Nome",
@@ -610,7 +652,9 @@
     "unavailableText": "Este formulário não existe ou não está publicado.",
     "misconfigured": "Este formulário está configurado incorretamente.",
     "tooManySubmissions": "Este formulário foi enviado muitas vezes em pouco tempo. Tente novamente em dez minutos.",
-    "paymentNotStarted": "Seu formulário foi recebido, mas não foi possível iniciar o pagamento online. Entre em contato conosco para pagar."
+    "paymentNotStarted": "Seu formulário foi recebido, mas não foi possível iniciar o pagamento online. Entre em contato conosco para pagar.",
+    "invalidPhone": "{label} deve ser um número de telefone, como +32 470 12 34 56",
+    "goToPayment": "Ir para o pagamento"
   },
   "pt-PT": {
     "firstName": "Nome próprio",
@@ -637,7 +681,9 @@
     "unavailableText": "Este formulário não existe ou não está publicado.",
     "misconfigured": "Este formulário está mal configurado.",
     "tooManySubmissions": "Este formulário foi enviado demasiadas vezes em pouco tempo. Tente novamente dentro de dez minutos.",
-    "paymentNotStarted": "O seu formulário foi recebido, mas não foi possível iniciar o pagamento online. Contacte-nos para pagar."
+    "paymentNotStarted": "O seu formulário foi recebido, mas não foi possível iniciar o pagamento online. Contacte-nos para pagar.",
+    "invalidPhone": "{label} tem de ser um número de telefone, como +32 470 12 34 56",
+    "goToPayment": "Ir para o pagamento"
   },
   "ro-RO": {
     "firstName": "Prenume",
@@ -664,7 +710,9 @@
     "unavailableText": "Acest formular nu există sau nu este publicat.",
     "misconfigured": "Acest formular este configurat greșit.",
     "tooManySubmissions": "Acest formular a fost trimis de prea multe ori într-un timp scurt. Încercați din nou peste zece minute.",
-    "paymentNotStarted": "Formularul a fost primit, dar plata online nu a putut fi inițiată. Contactați-ne pentru a plăti."
+    "paymentNotStarted": "Formularul a fost primit, dar plata online nu a putut fi inițiată. Contactați-ne pentru a plăti.",
+    "invalidPhone": "{label} trebuie să fie un număr de telefon, de exemplu +32 470 12 34 56",
+    "goToPayment": "Mergi la plată"
   },
   "ru-RU": {
     "firstName": "Имя",
@@ -691,7 +739,9 @@
     "unavailableText": "Эта форма не существует или не опубликована.",
     "misconfigured": "Эта форма настроена неправильно.",
     "tooManySubmissions": "Эта форма отправлялась слишком часто за короткое время. Повторите попытку через десять минут.",
-    "paymentNotStarted": "Мы получили вашу форму, но не удалось начать онлайн-оплату. Свяжитесь с нами, чтобы оплатить."
+    "paymentNotStarted": "Мы получили вашу форму, но не удалось начать онлайн-оплату. Свяжитесь с нами, чтобы оплатить.",
+    "invalidPhone": "Поле «{label}» должно быть номером телефона, например +32 470 12 34 56",
+    "goToPayment": "Перейти к оплате"
   },
   "sr-Cyrl": {
     "firstName": "Име",
@@ -718,7 +768,9 @@
     "unavailableText": "Овај образац не постоји или није објављен.",
     "misconfigured": "Овај образац је погрешно подешен.",
     "tooManySubmissions": "Овај образац је послат превише пута за кратко време. Покушајте поново за десет минута.",
-    "paymentNotStarted": "Примили смо ваш образац, али онлајн плаћање није могло да се покрене. Контактирајте нас да бисте платили."
+    "paymentNotStarted": "Примили смо ваш образац, али онлајн плаћање није могло да се покрене. Контактирајте нас да бисте платили.",
+    "invalidPhone": "Поље „{label}“ мора бити број телефона, на пример +32 470 12 34 56",
+    "goToPayment": "Пређи на плаћање"
   },
   "sr-Latn": {
     "firstName": "Ime",
@@ -745,7 +797,9 @@
     "unavailableText": "Ovaj obrazac ne postoji ili nije objavljen.",
     "misconfigured": "Ovaj obrazac je pogrešno podešen.",
     "tooManySubmissions": "Ovaj obrazac je poslat previše puta za kratko vreme. Pokušajte ponovo za deset minuta.",
-    "paymentNotStarted": "Primili smo vaš obrazac, ali onlajn plaćanje nije moglo da se pokrene. Kontaktirajte nas da biste platili."
+    "paymentNotStarted": "Primili smo vaš obrazac, ali onlajn plaćanje nije moglo da se pokrene. Kontaktirajte nas da biste platili.",
+    "invalidPhone": "Polje „{label}“ mora biti broj telefona, na primer +32 470 12 34 56",
+    "goToPayment": "Pređi na plaćanje"
   },
   "sv-SE": {
     "firstName": "Förnamn",
@@ -772,7 +826,9 @@
     "unavailableText": "Det här formuläret finns inte eller är inte publicerat.",
     "misconfigured": "Det här formuläret är felkonfigurerat.",
     "tooManySubmissions": "Det här formuläret har skickats för många gånger på kort tid. Försök igen om tio minuter.",
-    "paymentNotStarted": "Vi har tagit emot ditt formulär, men onlinebetalningen kunde inte startas. Kontakta oss för att betala."
+    "paymentNotStarted": "Vi har tagit emot ditt formulär, men onlinebetalningen kunde inte startas. Kontakta oss för att betala.",
+    "invalidPhone": "{label} måste vara ett telefonnummer, till exempel +32 470 12 34 56",
+    "goToPayment": "Gå till betalning"
   },
   "tr-TR": {
     "firstName": "Ad",
@@ -799,7 +855,9 @@
     "unavailableText": "Bu form mevcut değil veya yayınlanmamış.",
     "misconfigured": "Bu form yanlış yapılandırılmış.",
     "tooManySubmissions": "Bu form kısa sürede çok fazla kez gönderildi. Lütfen on dakika sonra tekrar deneyin.",
-    "paymentNotStarted": "Formunuz alındı ancak çevrimiçi ödeme başlatılamadı. Ödeme yapmak için lütfen bizimle iletişime geçin."
+    "paymentNotStarted": "Formunuz alındı ancak çevrimiçi ödeme başlatılamadı. Ödeme yapmak için lütfen bizimle iletişime geçin.",
+    "invalidPhone": "{label} bir telefon numarası olmalıdır, örneğin +32 470 12 34 56",
+    "goToPayment": "Ödemeye geç"
   },
   "uk-UA": {
     "firstName": "Ім’я",
@@ -826,7 +884,9 @@
     "unavailableText": "Ця форма не існує або не опублікована.",
     "misconfigured": "Цю форму налаштовано неправильно.",
     "tooManySubmissions": "Цю форму надсилали занадто часто за короткий час. Спробуйте ще раз через десять хвилин.",
-    "paymentNotStarted": "Ми отримали вашу форму, але не вдалося розпочати онлайн-оплату. Зв’яжіться з нами, щоб оплатити."
+    "paymentNotStarted": "Ми отримали вашу форму, але не вдалося розпочати онлайн-оплату. Зв’яжіться з нами, щоб оплатити.",
+    "invalidPhone": "Поле «{label}» має бути номером телефону, наприклад +32 470 12 34 56",
+    "goToPayment": "Перейти до оплати"
   },
   "uz-UZ": {
     "firstName": "Ism",
@@ -853,7 +913,9 @@
     "unavailableText": "Bu forma mavjud emas yoki chop etilmagan.",
     "misconfigured": "Bu forma noto‘g‘ri sozlangan.",
     "tooManySubmissions": "Bu shakl qisqa vaqt ichida juda ko‘p yuborildi. Iltimos, o‘n daqiqadan keyin qayta urinib ko‘ring.",
-    "paymentNotStarted": "Shaklingiz qabul qilindi, lekin onlayn to‘lovni boshlab bo‘lmadi. To‘lash uchun biz bilan bog‘laning."
+    "paymentNotStarted": "Shaklingiz qabul qilindi, lekin onlayn to‘lovni boshlab bo‘lmadi. To‘lash uchun biz bilan bog‘laning.",
+    "invalidPhone": "{label} telefon raqami bo‘lishi kerak, masalan +32 470 12 34 56",
+    "goToPayment": "To‘lovga o‘tish"
   },
   "vi-VN": {
     "firstName": "Tên",
@@ -880,7 +942,9 @@
     "unavailableText": "Biểu mẫu này không tồn tại hoặc chưa được xuất bản.",
     "misconfigured": "Biểu mẫu này được cấu hình sai.",
     "tooManySubmissions": "Biểu mẫu này đã được gửi quá nhiều lần trong thời gian ngắn. Vui lòng thử lại sau mười phút.",
-    "paymentNotStarted": "Chúng tôi đã nhận được biểu mẫu của bạn, nhưng không thể bắt đầu thanh toán trực tuyến. Vui lòng liên hệ với chúng tôi để thanh toán."
+    "paymentNotStarted": "Chúng tôi đã nhận được biểu mẫu của bạn, nhưng không thể bắt đầu thanh toán trực tuyến. Vui lòng liên hệ với chúng tôi để thanh toán.",
+    "invalidPhone": "{label} phải là số điện thoại, ví dụ +32 470 12 34 56",
+    "goToPayment": "Đi đến thanh toán"
   },
   "zh-CN": {
     "firstName": "名",
@@ -907,7 +971,9 @@
     "unavailableText": "此表单不存在或尚未发布。",
     "misconfigured": "此表单配置有误。",
     "tooManySubmissions": "此表单在短时间内提交次数过多。请十分钟后重试。",
-    "paymentNotStarted": "您的表单已收到，但无法启动在线支付。请联系我们完成付款。"
+    "paymentNotStarted": "您的表单已收到，但无法启动在线支付。请联系我们完成付款。",
+    "invalidPhone": "{label}必须是电话号码，例如 +32 470 12 34 56",
+    "goToPayment": "前往付款"
   },
   "zh-TW": {
     "firstName": "名字",
@@ -934,6 +1000,8 @@
     "unavailableText": "此表單不存在或尚未發布。",
     "misconfigured": "此表單設定有誤。",
     "tooManySubmissions": "此表單在短時間內提交次數過多。請十分鐘後再試。",
-    "paymentNotStarted": "我們已收到您的表單，但無法啟動線上付款。請與我們聯絡以完成付款。"
+    "paymentNotStarted": "我們已收到您的表單，但無法啟動線上付款。請與我們聯絡以完成付款。",
+    "invalidPhone": "{label}必須是電話號碼，例如 +32 470 12 34 56",
+    "goToPayment": "前往付款"
   }
 }

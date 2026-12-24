@@ -12,7 +12,7 @@ type Records = {
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
 
 const BEHIND_A_PAID_PAYMENT: Array<[string, string, Record<string, string>]> = [
-  ['registrations', 'paymentStatus[eq]:UNPAID', { paymentStatus: 'PAID' }],
+  ['registrations', 'paymentStatus[in]:[UNPAID,NOT_REQUIRED]', { paymentStatus: 'PAID' }],
   ['memberships', 'status[eq]:PENDING', { status: 'ACTIVE' }],
   ['orders', 'status[eq]:OPEN', { status: 'PAID' }],
 ];

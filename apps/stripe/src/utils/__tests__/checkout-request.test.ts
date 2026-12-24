@@ -13,6 +13,13 @@ describe('parseCheckoutRequest', () => {
     expect(parseCheckoutRequest({ paymentId: PAYMENT_ID })).toEqual({ ok: true, input: { paymentId: PAYMENT_ID } });
   });
 
+  it('leaves out the email address on record only when asked', () => {
+    const paymentId = '11111111-1111-4111-8111-111111111111';
+
+    expect(parseCheckoutRequest({ paymentId, prefillEmail: false })).toEqual({ ok: true, input: { paymentId, prefillEmail: false } });
+    expect(parseCheckoutRequest({ paymentId, prefillEmail: true })).toEqual({ ok: true, input: { paymentId } });
+  });
+
   it('refuses a payment id that is missing or not a UUID, such as a path to another object', () => {
     expect(parseCheckoutRequest({})).toMatchObject({ ok: false });
     expect(parseCheckoutRequest({ paymentId: 42 })).toMatchObject({ ok: false });

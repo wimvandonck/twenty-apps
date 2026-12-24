@@ -356,15 +356,16 @@ const parsePayment = (
 };
 
 // Turns the stored JSON into a definition that is safe to render and write
-// from. Returns null when it is missing or malformed.
-export const parseFormDefinition = (value: unknown): FormDefinition | null => {
+// from. Returns null when it is missing or malformed, or has no records yet,
+// which only the builder accepts.
+export const parseFormDefinition = (value: unknown, { allowEmpty = false } = {}): FormDefinition | null => {
   if (!isObject(value) || !Array.isArray(value.records)) {
     return null;
   }
 
   const records = value.records.map(parseRecord);
 
-  if (records.length === 0 || records.some((record) => record === null)) {
+  if ((records.length === 0 && !allowEmpty) || records.some((record) => record === null)) {
     return null;
   }
 

@@ -3,6 +3,8 @@ import { compareChanges } from 'src/utils/change-time.util';
 
 const DECIDING_ACTIONS = ['CONFIRMED', 'GRANTED', 'WITHDRAWN'];
 const UNDATED_LIMIT = 200;
+// More than one, since a date in the future puts a change first that counts earlier.
+const DATED_LIMIT = 10;
 
 // Changes added by hand without a date. Ordering by date puts them last, so
 // they are read apart.
@@ -19,7 +21,7 @@ export const fetchLatestDecidingChange = async (
   const [dated, withoutDate] = await Promise.all([
     Promise.all(
       DECIDING_ACTIONS.map((action) =>
-        store.find('consentChanges', { consentId, action }, { orderBy: { field: 'occurredAt', direction: 'desc' }, limit: 1 }),
+        store.find('consentChanges', { consentId, action }, { orderBy: { field: 'occurredAt', direction: 'desc' }, limit: DATED_LIMIT }),
       ),
     ),
     undated ?? fetchUndatedChanges(store, consentId),

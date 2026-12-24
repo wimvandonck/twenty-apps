@@ -3,6 +3,7 @@ import { defineLogicFunction, type DatabaseEventPayload, type ObjectRecordCreate
 import { createRecordStore } from 'src/twenty-client/create-record-store';
 import { readAppConfigOrNull } from 'src/utils/read-app-config.util';
 import { reconcileConsent } from 'src/utils/reconcile-consent.util';
+import { retrying } from 'src/utils/retrying.util';
 
 type ChangeRecord = { consentId?: string | null };
 
@@ -20,7 +21,7 @@ const handler = async (event: DatabaseEventPayload<ObjectRecordCreateEvent<Chang
     return { updated: false };
   }
 
-  return { updated: await reconcileConsent(createRecordStore(), config, consentId, Date.now()) };
+  return { updated: await retrying(() => reconcileConsent(createRecordStore(), config, consentId, Date.now())) };
 };
 
 export default defineLogicFunction({

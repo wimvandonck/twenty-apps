@@ -2,6 +2,7 @@ import { RestApiClientError } from 'twenty-client-sdk/rest';
 import { defineLogicFunction } from 'twenty-sdk/define';
 import { type RoutePayload } from 'twenty-sdk/logic-function';
 
+import { createPatientStore } from 'src/twenty-client/create-patient-store';
 import { createRecordStore } from 'src/twenty-client/create-record-store';
 import { findMissingTargets } from 'src/utils/find-missing-targets.util';
 import { jsonResponse } from 'src/utils/json-response.util';
@@ -32,7 +33,8 @@ const handler = async (event: RoutePayload) => {
   }
 
   try {
-    const store = createRecordStore();
+    // The caller waits for the answer, so not for long.
+    const store = createPatientStore(createRecordStore(), { stopWaitingAt: Date.now() + 15_000 });
     const missing = await findMissingTargets(store, parsed.value);
 
     if (missing.length > 0) {

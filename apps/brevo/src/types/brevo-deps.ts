@@ -26,10 +26,13 @@ export type TwentyDeps = {
   // Person id -> consents, for everyone with a consent.
   getConsentsByPerson: () => Promise<Map<string, PersonConsent[]>>;
   getEmailTypeNames: () => Promise<string[]>;
+  getEmailTypeIds: () => Promise<string[]>;
   // Read fresh; getLists is read once per run.
   getList: (listId: string) => Promise<SyncedList | null>;
   getLists: () => Promise<SyncedList[]>;
   setBrevoListId: (listId: string, brevoListId: number) => Promise<void>;
+  // Unticks the list's sync checkbox.
+  stopSync: (listId: string) => Promise<void>;
   getMemberPersonIds: (listId: string) => Promise<string[]>;
   getMemberListIds: (personId: string) => Promise<string[]>;
   findPersonIdsByEmail: (email: string) => Promise<string[]>;

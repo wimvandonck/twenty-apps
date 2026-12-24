@@ -3,6 +3,7 @@ import { RestApiClient } from 'twenty-client-sdk/rest';
 import { type GroupRequest, type SegmentDeps } from 'src/types/segment-deps';
 import { isDuplicateError } from 'src/utils/is-duplicate-error.util';
 import { isRateLimited } from 'src/utils/is-rate-limited.util';
+import { belongsToOtherList, readMatchedPeople } from 'src/utils/matched-people.util';
 
 type GraphqlResponse<T> = { data?: T; errors?: { message: string }[] };
 type Page<T> = { edges: { node: T }[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
@@ -197,9 +198,10 @@ export const createTwentyApi = (
       });
 
       return new Set(
-        siblings.flatMap(({ matchedPersonIds }) =>
-          Array.isArray(matchedPersonIds) ? matchedPersonIds.filter((id): id is string => typeof id === 'string') : [],
-        ),
+        siblings
+          .map(({ matchedPersonIds }) => readMatchedPeople(matchedPersonIds))
+          .filter((matched) => !belongsToOtherList(matched, listId))
+          .flatMap(({ personIds }) => personIds),
       );
     },
     // All of them or none: one person who cannot be added refuses the batch.

@@ -1,7 +1,8 @@
-const TOKEN = /^@(now|today)(?:([+-])(\d+)([dwMy]))?$/;
+const TOKEN = /^@(now|today)((?:[+-]\d+[dwMy])*)$/;
+const SHIFT = /([+-])(\d+)([dwMy])/g;
 
-// Midnight UTC of today's date in Belgium, where the organizations work.
-const todayInBelgium = (now: Date): Date =>
+// Midnight UTC of the date in Belgium, where the organizations work.
+export const startOfDayInBelgium = (now: Date): Date =>
   new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(now)}T00:00:00.000Z`);
 
 // 31 March minus one month is 28 February, not 3 March.
@@ -17,7 +18,7 @@ const addMonths = (date: Date, months: number) => {
 };
 
 // Turns "@today-12M" into a date and "@now-7d" into a date and time,
-// relative to now. Other values are returned unchanged.
+// relative to now. Shifts are applied in order ("@today-12M+1d"). Other values are returned unchanged.
 export const resolveRelativeDate = (value: string, now: Date): string => {
   const match = TOKEN.exec(value);
 
@@ -25,10 +26,10 @@ export const resolveRelativeDate = (value: string, now: Date): string => {
     return value;
   }
 
-  const [, anchor, sign, amountText, unit] = match;
-  const date = anchor === 'today' ? todayInBelgium(now) : new Date(now.getTime());
+  const [, anchor, shifts] = match;
+  const date = anchor === 'today' ? startOfDayInBelgium(now) : new Date(now.getTime());
 
-  if (sign) {
+  for (const [, sign, amountText, unit] of shifts.matchAll(SHIFT)) {
     const amount = Number(amountText) * (sign === '-' ? -1 : 1);
 
     if (unit === 'd') date.setUTCDate(date.getUTCDate() + amount);

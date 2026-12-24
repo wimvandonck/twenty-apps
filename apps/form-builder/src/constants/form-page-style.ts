@@ -25,6 +25,8 @@ button:disabled{opacity:.6;cursor:default}
 .message{margin-top:12px;padding:10px 12px;border-radius:4px}
 .message.error{color:#b4232a;background:#fdecec}
 .message.success{color:#18794e;background:#e9f6ee}
+.pay{display:inline-block;padding:8px 16px;font-weight:500;color:#fff;background:#3e63dd;border-radius:4px;text-decoration:none}
+.pay:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
 .message ul{margin:0;padding-left:18px}
 .picker{border:0;margin:16px 0 12px;padding:0}
 .picker legend{font-size:14px;font-weight:600;margin:0 0 4px}

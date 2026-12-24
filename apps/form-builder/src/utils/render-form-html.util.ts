@@ -27,7 +27,7 @@ export const renderFormHtml = (
     .map((list) => {
       const id = escapeHtml(`list-${list.key}`);
 
-      return `<div class="field"><label class="check" for="${id}"><input id="${id}" type="checkbox" data-list="${escapeHtml(list.key)}"${list.checked ? ' checked' : ''}><span>${escapeHtml(list.label)}</span></label></div>`;
+      return `<div class="field"><label class="check" for="${id}"><input id="${id}" type="checkbox" data-list="${escapeHtml(list.key)}"${list.checked && list.emailTypeId === null ? ' checked' : ''}><span>${escapeHtml(list.label)}</span></label></div>`;
     })
     .join('');
   const consentBoxes = definition.consents
@@ -81,7 +81,7 @@ export const renderFormHtml = (
           .map(
             ({ record, fields }) =>
               `<section>${hasSeveralRecords ? `<h2>${escapeHtml(record.label)}</h2>` : ''}${fields
-                .map((field) => renderFieldHtml(record.key, field, messages, counted.has(`${record.key}.${field.name}`)))
+                .map((field) => renderFieldHtml(record.key, field, messages, counted.has(`${record.key}.${field.name}`), payment?.currencyCode))
                 .join('')}</section>`,
           )
           .join('')}${index === all.length - 1 ? pickers + totalHtml + consentBoxes + optIns : ''}</div>`,
@@ -92,7 +92,7 @@ export const renderFormHtml = (
     definition.title,
     `${definition.title ? `<h1>${escapeHtml(definition.title)}</h1>` : ''}${
       definition.description ? `<p>${escapeHtml(definition.description)}</p>` : ''
-    }<form data-success="${escapeHtml(definition.successMessage)}" data-generic-error="${escapeHtml(messages.genericError)}" data-network-error="${escapeHtml(messages.networkError)}" data-step-label="${escapeHtml(messages.step)}"><p class="progress" data-progress hidden></p>${stepsHtml}<div class="trap" aria-hidden="true"><input type="text" name="${HONEYPOT_FIELD_NAME}" tabindex="-1" autocomplete="off"></div><div class="actions"><button type="button" class="secondary" data-back hidden>${escapeHtml(messages.back)}</button><button type="button" data-next hidden>${escapeHtml(messages.next)}</button><button type="submit">${escapeHtml(
+    }<form data-success="${escapeHtml(definition.successMessage)}" data-generic-error="${escapeHtml(messages.genericError)}" data-network-error="${escapeHtml(messages.networkError)}" data-pay="${escapeHtml(messages.goToPayment)}" data-step-label="${escapeHtml(messages.step)}"><p class="progress" data-progress hidden></p>${stepsHtml}<div class="trap" aria-hidden="true"><input type="text" name="${HONEYPOT_FIELD_NAME}" tabindex="-1" autocomplete="off"></div><div class="actions"><button type="button" class="secondary" data-back hidden>${escapeHtml(messages.back)}</button><button type="button" data-next hidden>${escapeHtml(messages.next)}</button><button type="submit">${escapeHtml(
       definition.submitLabel,
     )}</button></div></form><div id="message" class="message" role="status" hidden></div><script>${FORM_PAGE_SCRIPT}</script>`,
     locale,

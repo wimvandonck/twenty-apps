@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryRecordStore } from 'src/twenty-client/__tests__/memory-record-store';
 import { createConsentChange } from 'src/twenty-client/create-consent-change';
 import { fetchLatestChange } from 'src/twenty-client/fetch-latest-change';
-import { fetchPendingConsents } from 'src/twenty-client/fetch-pending-consents';
+import { completePendingConsents, fetchUnsentConsents } from 'src/twenty-client/fetch-pending-consents';
 import { fetchPreferenceData } from 'src/twenty-client/fetch-preference-data';
 import { findOrCreateConsent } from 'src/twenty-client/find-or-create-consent';
 import { setListMembership } from 'src/twenty-client/set-list-membership';
@@ -75,7 +75,7 @@ describe('fetchPendingConsents', () => {
       occurredAt: '2027-01-01T10:00:00.000Z',
     });
 
-    expect(await fetchPendingConsents(store)).toEqual([
+    expect(await completePendingConsents(store, await fetchUnsentConsents(store))).toEqual([
       expect.objectContaining({
         id: consent.id,
         submissionId: 'sub-1',
@@ -88,7 +88,7 @@ describe('fetchPendingConsents', () => {
 
     await store.update('consents', consent.id, { confirmationSentAt: '2027-01-01T10:01:00.000Z' });
 
-    expect(await fetchPendingConsents(store)).toEqual([]);
+    expect(await completePendingConsents(store, await fetchUnsentConsents(store))).toEqual([]);
   });
 });
 

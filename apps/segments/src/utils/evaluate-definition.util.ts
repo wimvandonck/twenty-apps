@@ -6,7 +6,7 @@ import {
   type SegmentDefinition,
 } from 'src/types/segment-definition';
 import { type SegmentDeps } from 'src/types/segment-deps';
-import { resolveRelativeDate, resolveRelativeDates } from 'src/utils/resolve-relative-dates.util';
+import { resolveRelativeDate, resolveRelativeDates, startOfDayInBelgium } from 'src/utils/resolve-relative-dates.util';
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -20,6 +20,7 @@ export const aggregateFieldName = (measure: Measure): string =>
 // could mean two things and is refused.
 const PLAIN_NUMBER = /^-?\d+(\.\d+|,\d{1,2})?$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
+const ONLY_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Amounts are stored in millionths; definitions use whole units. Text is a
 // number when it reads as one ("50") and a date otherwise.
@@ -40,8 +41,13 @@ const toComparable = (measure: Measure, value: number | string, now: Date): numb
 
   const number = Number(typeof value === 'string' ? text.replace(',', '.') : value);
 
-  return measure.aggregate !== 'COUNT' && measure.field.endsWith('amountMicros') ? number * 1_000_000 : number;
+  return measure.aggregate !== 'COUNT' && measure.field.endsWith('amountMicros') ? Math.round(number * 1_000_000) : number;
 };
+
+// A value that is a day, without a time, is compared with the day in Belgium
+// a record falls on: 31 January at 3 pm is "on or before 31 January".
+const isWholeDay = (value: number | string, now: Date): boolean =>
+  typeof value === 'string' && ONLY_DATE.test(resolveRelativeDate(value.trim(), now));
 
 const compare = (actual: number, operator: Operator, expected: number): boolean => {
   switch (operator) {
@@ -83,6 +89,7 @@ const everyone = (context: Context): Promise<Set<string>> => {
 const evaluateRelated = async (condition: RelatedCondition, context: Context): Promise<Set<string>> => {
   const measure = condition.measure ?? { aggregate: 'COUNT' };
   const operator = condition.operator ?? 'GTE';
+  const wholeDay = isWholeDay(condition.value ?? 1, context.now);
   const expected = toComparable(measure, condition.value ?? 1, context.now);
 
   const { values: grouped } = await context.deps.groupRelated({
@@ -108,7 +115,9 @@ const evaluateRelated = async (condition: RelatedCondition, context: Context): P
   }
 
   const matched = new Set(
-    [...values].filter(([, value]) => compare(value, operator, expected)).map(([id]) => id),
+    [...values]
+      .filter(([, value]) => compare(wholeDay ? startOfDayInBelgium(new Date(value)).getTime() : value, operator, expected))
+      .map(([id]) => id),
   );
 
   // People without any linked record count as 0 for a count or a sum, so

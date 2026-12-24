@@ -3,6 +3,7 @@ import { defineLogicFunction, type DatabaseEventPayload, type ObjectRecordUpdate
 import { createRecordStore } from 'src/twenty-client/create-record-store';
 import { handleStatusEdit } from 'src/utils/handle-status-edit.util';
 import { readAppConfigOrNull } from 'src/utils/read-app-config.util';
+import { retrying } from 'src/utils/retrying.util';
 
 // A status edited by hand in Twenty is logged as a manual change.
 const handler = async (event: DatabaseEventPayload<ObjectRecordUpdateEvent<{ status?: string | null; updatedAt?: string | null }>>) => {
@@ -18,10 +19,12 @@ const handler = async (event: DatabaseEventPayload<ObjectRecordUpdateEvent<{ sta
     return { checked: false };
   }
 
-  await handleStatusEdit(createRecordStore(), config, event.recordId, Date.now(), {
-    status: after?.status ?? null,
-    updatedAt: after?.updatedAt ?? null,
-  });
+  await retrying(() =>
+    handleStatusEdit(createRecordStore(), config, event.recordId, Date.now(), {
+      status: after?.status ?? null,
+      updatedAt: after?.updatedAt ?? null,
+    }),
+  );
 
   return { checked: true };
 };

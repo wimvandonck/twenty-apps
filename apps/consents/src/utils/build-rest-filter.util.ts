@@ -7,6 +7,10 @@ export const buildRestFilter = (where: RecordWhere): string | undefined => {
       return `${field}[is]:NULL`;
     }
 
+    if (Array.isArray(value)) {
+      return `${field}[in]:${JSON.stringify(value)}`;
+    }
+
     if (typeof value === 'boolean') {
       return `${field}[eq]:${value}`;
     }

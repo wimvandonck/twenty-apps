@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BrevoError } from 'src/utils/brevo-error.util';
 import { ensureBrevoList } from 'src/utils/ensure-brevo-list.util';
 import { releaseAddress } from 'src/utils/release-address.util';
+import { stopSyncWithoutEmailType } from 'src/utils/stop-sync-without-email-type.util';
 import { syncAll } from 'src/utils/sync-all.util';
 import { syncMembership } from 'src/utils/sync-membership.util';
 import { syncPerson } from 'src/utils/sync-person.util';
@@ -144,6 +145,52 @@ describe('ensureBrevoList', () => {
 
     expect(await ensureBrevoList(twenty, brevo, list({ brevoListId: null }))).toBe(77);
     expect(brevo.deleteList).toHaveBeenCalledWith(99);
+  });
+});
+
+describe('round 3', () => {
+  it('writes a withdrawal when Brevo refuses a list, and still joins the other lists', async () => {
+    const { state, twenty, brevo } = fakeServices({
+      lists: [list({ id: 'gone', brevoListId: 11 }), list()],
+      members: [{ listId: 'gone', personId: 'ann' }, ...onClimate('ann')],
+      consents: { ann: [consent('news', false)] },
+      contacts: { [ANN]: { listIds: [], attributes: { CONSENT_NIEUWSBRIEF: true } } },
+    });
+    const write = brevo.upsertContact.getMockImplementation() as (body: object) => Promise<void>;
+
+    brevo.upsertContact.mockImplementation(async (body: object) => {
+      if ((body as { listIds?: number[] }).listIds?.includes(11)) {
+        throw new BrevoError('List does not exist', 400);
+      }
+
+      await write(body);
+    });
+
+    await expect(syncPerson(twenty, brevo, 'ann')).rejects.toThrow('List does not exist');
+    expect(state.contacts[ANN]).toMatchObject({ listIds: [12], attributes: { CONSENT_NIEUWSBRIEF: false } });
+  });
+
+  it('empties the Brevo list when the required email type was deleted, also after its trash is emptied', async () => {
+    const { state, twenty, brevo } = fakeServices({
+      lists: [list({ requiredEmailTypeId: 'news' })],
+      emailTypeIds: ['actions'],
+      members: onClimate('ann'),
+      contacts: { [ANN]: { listIds: [12], attributes: {} } },
+    });
+
+    await syncAll(twenty, brevo);
+    expect(state.contacts[ANN].listIds).toEqual([]);
+
+    state.lists = state.lists.map((entry) => ({ ...entry, requiredEmailTypeId: null }));
+    await syncAll(twenty, brevo);
+    expect(state.contacts[ANN].listIds).toEqual([]);
+  });
+
+  it('keeps syncing lists whose email type exists or that need none', async () => {
+    const { state, twenty } = fakeServices({ lists: [list({ requiredEmailTypeId: 'news' }), list({ id: 'open' })] });
+
+    expect(await stopSyncWithoutEmailType(twenty)).toEqual({ stopped: 0 });
+    expect(state.lists.every(({ isSynced }) => isSynced)).toBe(true);
   });
 });
 

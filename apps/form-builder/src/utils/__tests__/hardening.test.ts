@@ -290,7 +290,8 @@ describe('buildEmbedSnippet resizing', () => {
 
     expect(snippet).toContain('frame.contentWindow === event.source');
     expect(snippet).not.toContain('iframe[src=');
-    expect(snippet).toContain('event.origin !== "https://acme.example.com"');
+    // A form on Twenty's own domain is sandboxed and sends from the origin "null".
+    expect(snippet).not.toContain('event.origin');
   });
 });
 

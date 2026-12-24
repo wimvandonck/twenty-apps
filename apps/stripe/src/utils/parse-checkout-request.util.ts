@@ -44,5 +44,5 @@ export const parseCheckoutRequest = (body: Record<string, unknown>): CheckoutReq
 
   const locale = text(body.locale);
 
-  return { ok: true, input: { paymentId, ...urls, ...(locale ? { locale } : {}) } };
+  return { ok: true, input: { paymentId, ...urls, ...(locale ? { locale } : {}), ...(body.prefillEmail === false ? { prefillEmail: false } : {}) } };
 };

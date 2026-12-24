@@ -21,6 +21,10 @@ Each change stores when it happened, its source (form, preferences page, manual,
 
 The status of a consent is always the status its changes lead to. When someone changes the status in Twenty to granted or withdrawn, the app logs a manual change. A status set to pending by hand is put back, since nothing proves it.
 
+When many consents change at once, by a bulk edit or an import, Twenty may not run the app for each of them right away. Every hour the app goes over the consents and changes that are new and corrects the ones that are behind. A withdrawal always wins there. After a large bulk withdrawal, wait until the consents show their withdrawal date before you send a mail.
+
+> **Sending from Twenty itself:** Twenty's own campaigns go to every member of a list and do not look at consent. Someone who withdraws, or who has not confirmed yet, stays a member of the list, so the choice of topic comes back with the consent. The Brevo sync app does look at consent. Send the mails that need consent through Brevo, or filter the list on granted consents first.
+
 On **lists** the app adds **Show on preferences page** and **Required email type**. On **people** it adds their **Consents** and a **Preferences link**.
 
 # Recording a consent
@@ -82,7 +86,7 @@ The page has two parts:
 
 Saving changes only what the person changed on the page in front of them. A page left open for a while does not undo choices made since, elsewhere or by an unsubscribe.
 
-Links are signed with the signing secret. Changing the secret makes every link sent so far stop working.
+Links are signed with the signing secret. Changing the secret makes every link sent so far stop working; the hourly run then renews the **Preferences link** of people who had one.
 
 # Settings
 
@@ -94,7 +98,7 @@ Links are signed with the signing secret. Changing the secret makes every link s
 | Sender email | With Brevo | Must be a verified sender in Brevo |
 | Sender name | With Brevo | The name the mail comes from |
 
-Until the signing secret is set, the routes answer 503 and no links are made. People who existed before it was set get their preferences link in the hours after, 300 people per hour.
+Until the signing secret is set, the routes answer 503 and no links are made. People who existed before it was set get their preferences link in the hours after, 300 people per hour. After changing the secret, the same pace applies to renewing the links.
 
 # Languages
 

@@ -13,11 +13,13 @@ export type Patience = { stopWaitingAt?: number; clock?: () => number; sleep?: (
 
 type Row = { id: string } & Record<string, unknown>;
 
+// The workspace's own checkbox for lists to sync has one of these names.
+const SYNC_FIELDS = ['syncMetBrevo', 'syncWithBrevo'];
+
 const toList = (row: Row): SyncedList => ({
   id: row.id,
   name: typeof row.name === 'string' ? row.name : '',
-  // syncMetBrevo is the workspace's own checkbox for lists to sync.
-  isSynced: row.syncMetBrevo === true || row.syncWithBrevo === true,
+  isSynced: SYNC_FIELDS.some((field) => row[field] === true),
   brevoListId: typeof row.brevoListId === 'number' ? row.brevoListId : null,
   requiredEmailTypeId:
     typeof row.requiredEmailTypeId === 'string' && row.requiredEmailTypeId !== '' ? row.requiredEmailTypeId : null,
@@ -122,6 +124,7 @@ export const createTwentyDeps = (
     },
     getEmailTypeNames: async () =>
       [...(await getEmailTypeNames()).values()].filter((name): name is string => typeof name === 'string'),
+    getEmailTypeIds: async () => [...(await getEmailTypeNames()).keys()],
     getList: async (listId) => {
       const row = await one('messageLists', listId);
 
@@ -139,6 +142,16 @@ export const createTwentyDeps = (
     },
     setBrevoListId: async (listId, brevoListId) => {
       await client.patch(`/rest/messageLists/${listId}`, { brevoListId });
+      lists = undefined;
+    },
+    stopSync: async (listId) => {
+      const row = await one('messageLists', listId);
+      const ticked = SYNC_FIELDS.filter((field) => row?.[field] === true);
+
+      if (ticked.length > 0) {
+        await client.patch(`/rest/messageLists/${listId}`, Object.fromEntries(ticked.map((field) => [field, false])));
+      }
+
       lists = undefined;
     },
     getMemberPersonIds: async (listId) =>

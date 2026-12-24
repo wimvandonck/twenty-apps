@@ -40,6 +40,24 @@ export const FORM_PAGE_SCRIPT = `
     reportHeight();
   }
 
+  // An embedded form may not leave its frame by itself and a checkout refuses
+  // to load inside one, so the visitor opens it.
+  function showPaymentLink(address) {
+    var link = document.createElement('a');
+    link.href = address;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.className = 'pay';
+    link.textContent = form.dataset.pay;
+    form.hidden = true;
+    message.className = 'message';
+    message.textContent = '';
+    message.appendChild(link);
+    message.hidden = false;
+    link.focus();
+    reportHeight();
+  }
+
   function pad(number) {
     return (number < 10 ? '0' : '') + number;
   }
@@ -229,11 +247,10 @@ export const FORM_PAGE_SCRIPT = `
       .then(function (response) {
         return response.json().catch(function () { return {}; }).then(function (body) {
           if (response.ok && body.ok && body.redirectUrl) {
-            // Leave an embedded form too: checkout pages refuse to load in a frame.
-            try {
-              window.top.location.href = body.redirectUrl;
-            } catch (error) {
+            if (window.parent === window) {
               window.location.href = body.redirectUrl;
+            } else {
+              showPaymentLink(body.redirectUrl);
             }
           } else if (response.ok && body.ok) {
             form.hidden = true;

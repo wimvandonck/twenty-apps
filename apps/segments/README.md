@@ -78,7 +78,7 @@ For a `related` condition:
 - A count or sum of 0 also matches people without any linked record, so `"operator": "EQ", "value": 0` finds people who never donated.
 - `viewId` uses the filters of a saved view on that object. Twenty applies them itself, including relative dates.
 
-Filters use Twenty's GraphQL filter format. Anywhere in a filter or a value, `@today` and `@now` stand for today's date and the current time, optionally shifted with `+` or `-` and a number of days (`d`), weeks (`w`), months (`M`) or years (`y`): `@today-12M`, `@now-7d`. `@today` is the date in Belgium (Europe/Brussels). A shift in months or years that lands on a day the month doesn't have takes the month's last day: 31 March minus one month is 28 February.
+Filters use Twenty's GraphQL filter format. Anywhere in a filter or a value, `@today` and `@now` stand for today's date and the current time, optionally shifted with `+` or `-` and a number of days (`d`), weeks (`w`), months (`M`) or years (`y`): `@today-12M`, `@now-7d`. `@today` is the date in Belgium (Europe/Brussels). A shift in months or years that lands on a day the month doesn't have takes the month's last day: 31 March minus one month is 28 February. Several shifts are applied in order: `@today-12M+1d`. A condition on linked records with only a day as value compares whole days in Belgium, also for a date and time.
 
 # Limitations
 

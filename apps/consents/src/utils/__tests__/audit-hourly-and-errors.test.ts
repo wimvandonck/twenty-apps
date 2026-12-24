@@ -4,6 +4,8 @@ import { BACKFILL_LINKS_PER_RUN } from 'src/constants/hourly-run';
 import { createMemoryRecordStore } from 'src/twenty-client/__tests__/memory-record-store';
 import { type AppConfig } from 'src/types/app-config';
 import { type RecordStore } from 'src/types/record-store';
+import { createMemo } from 'src/utils/__tests__/create-memo';
+import { buildPreferencesUrl } from 'src/utils/build-preferences-url.util';
 import { getPublicMessages } from 'src/utils/get-public-messages.util';
 import { htmlResponse } from 'src/utils/html-response.util';
 import { mapWithConcurrency } from 'src/utils/map-with-concurrency.util';
@@ -20,6 +22,8 @@ const config: AppConfig = {
   publicBaseUrl: 'https://crm.test',
 };
 
+const options = { stopAt: NOW + 1000, clock: () => NOW };
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -29,7 +33,7 @@ describe('runHourlyTasks (audit #7, and the retry after audit #2)', () => {
   const seed = () =>
     createMemoryRecordStore({
       people: [
-        { id: 'ann', name: { firstName: 'Ann' }, emails: { primaryEmail: 'ann@example.org' }, preferencesUrl: 'kept' },
+        { id: 'ann', name: { firstName: 'Ann' }, emails: { primaryEmail: 'ann@example.org' }, preferencesUrl: buildPreferencesUrl('https://crm.test', 'ann', 'secret') },
         ...Array.from({ length: BACKFILL_LINKS_PER_RUN + 50 }, (_, index) => ({ id: `p${index}` })),
       ],
       emailTypes: [{ id: 'news', name: 'Nieuwsbrief' }],
@@ -62,7 +66,7 @@ describe('runHourlyTasks (audit #7, and the retry after audit #2)', () => {
       },
     };
 
-    expect(await runHourlyTasks(recording, config, NOW)).toEqual({ linked: BACKFILL_LINKS_PER_RUN, retried: 1, sent: 1 });
+    expect(await runHourlyTasks(recording, createMemo(), config, NOW, options)).toEqual({ corrected: 0, failed: [], linked: BACKFILL_LINKS_PER_RUN, retried: 1, sent: 1 });
     expect(order[0]).toBe('mail');
     expect(order.filter((entry) => entry === 'link')).toHaveLength(BACKFILL_LINKS_PER_RUN);
     expect(tables.consents[0].confirmationSentAt).toBe(new Date(NOW).toISOString());
@@ -71,7 +75,7 @@ describe('runHourlyTasks (audit #7, and the retry after audit #2)', () => {
   it('fills in links without Brevo', async () => {
     const { store } = seed();
 
-    expect(await runHourlyTasks(store, { ...config, brevoApiKey: null }, NOW)).toEqual({ linked: BACKFILL_LINKS_PER_RUN, retried: 0, sent: 0 });
+    expect(await runHourlyTasks(store, createMemo(), { ...config, brevoApiKey: null }, NOW, options)).toEqual({ corrected: 0, failed: [], linked: BACKFILL_LINKS_PER_RUN, retried: 0, sent: 0 });
   });
 });
 

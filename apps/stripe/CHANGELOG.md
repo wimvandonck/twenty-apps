@@ -12,6 +12,7 @@ All notable changes to this application are documented in this file.
 - A failed bank payment no longer goes back to pending when Stripe's events arrive out of order, and a cancelled payment stays cancelled when its checkout expires
 - The thank-you page no longer says a payment went through while a bank payment is still being processed
 - Amounts in three-decimal currencies (BHD, JOD, KWD, OMR, TND) are no longer ten times too small
+- `POST /s/stripe/checkout` takes `"prefillEmail": false`, so a payer's email address isn't shown to someone who may be someone else
 
 ## 0.1.0
 

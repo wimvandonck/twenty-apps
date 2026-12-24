@@ -39,6 +39,22 @@ export const createRecordStore = (client: RestApiClient = new RestApiClient()): 
 
     return first(response.data) ?? [];
   },
+  page: async (name, { orderBy, until, after, limit }) => {
+    const response = await client.get<ListResponse & { pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } }>(`/rest/${name}`, {
+      query: {
+        limit,
+        order_by: `${orderBy}[AscNullsFirst]`,
+        filter: `${orderBy}[lte]:"${until}"`,
+        ...(after ? { starting_after: after } : {}),
+      },
+    });
+
+    return {
+      records: first(response.data) ?? [],
+      endCursor: response.pageInfo?.endCursor || null,
+      hasNextPage: response.pageInfo?.hasNextPage === true,
+    };
+  },
   findOne: async (name, id) => {
     try {
       const response = await client.get<OneResponse>(`/rest/${name}/${id}`);

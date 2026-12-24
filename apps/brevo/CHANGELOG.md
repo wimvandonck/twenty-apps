@@ -18,6 +18,10 @@ All notable changes to this application are documented in this file.
 - An unsubscribe still takes the person off the lists when withdrawing the consents fails, and Brevo is asked to send it again
 - Batched webhooks, with several unsubscribes in one call, are handled
 - An address with spaces around it is removed from a Brevo list under the same spelling it was added with
+- Deleting an email type stops the sync of lists that require it; before, everyone on such a list could end up on the Brevo list once Twenty emptied its trash
+- Consents reach Brevo before the lists do, and one list Brevo refuses no longer holds back the others
+- Deleting a consent takes the contact off the lists that require it right away, not the next night
+- People added at the same moment to a new list no longer leave a second Brevo list behind
 
 ## 0.1.0
 

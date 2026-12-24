@@ -22,6 +22,18 @@ describe('buildPropertyFilter', () => {
     expect(buildPropertyFilter('tags', 'MULTI_SELECT', 'CONTAINS', 'VIP')).toEqual({ tags: { containsAny: ['VIP'] } });
   });
 
+  it('takes a percent sign or underscore as itself, and a decimal comma as a number', () => {
+    expect(buildPropertyFilter('note', 'TEXT', 'CONTAINS', '50%_\\')).toEqual({ note: { ilike: '%50\\%\\_\\\\%' } });
+    expect(buildPropertyFilter('score', 'NUMBER', 'LTE', '7,5')).toEqual({ score: { lte: 7.5 } });
+  });
+
+  it('includes the day itself in "on or before", also in a field with a time', () => {
+    expect(buildPropertyFilter('lastSeen', 'DATE_TIME', 'LTE', '2026-01-31')).toEqual({ lastSeen: { lt: '2026-02-01' } });
+    expect(buildPropertyFilter('lastSeen', 'DATE_TIME', 'LTE', '@today-12M')).toEqual({ lastSeen: { lt: '@today-12M+1d' } });
+    expect(buildPropertyFilter('lastSeen', 'DATE_TIME', 'LTE', '@now-7d')).toEqual({ lastSeen: { lte: '@now-7d' } });
+    expect(buildPropertyFilter('birthday', 'DATE', 'LTE', '2026-01-31')).toEqual({ birthday: { lte: '2026-01-31' } });
+  });
+
   it('tests for empty values', () => {
     expect(buildPropertyFilter('phones', 'PHONES', 'IS_EMPTY', '')).toEqual({ phones: { primaryPhoneNumber: { is: 'NULL' } } });
     expect(buildPropertyFilter('birthday', 'DATE', 'IS_NOT_EMPTY', '')).toEqual({ birthday: { is: 'NOT_NULL' } });

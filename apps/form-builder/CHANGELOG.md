@@ -23,3 +23,11 @@ All notable changes to this application are documented in this file.
 - Coming back to the form with the browser's back button makes the send button work again
 - The total is also shown on a form with only amount fields
 - Text fields accept at most 5000 characters
+- A phone number without a country code is taken as Belgian, `00` as `+`, and a number Twenty refuses gives a message at that field instead of losing the submission
+- An embedded form resizes and can go to the payment again. Replace the embed code on your website with the new one from **Share**
+- Adding a record or choices in the builder keeps their links to the other records right
+- The payment exists before the choices that point at it, and consent is recorded last; when that fails, a matched record gets its old values back
+- A submission waits up to half a minute when Twenty's limit on requests is reached, instead of failing at once
+- A stored form the builder can't read shows a warning and is not overwritten unnoticed
+- Mistakes in an amount name the field, a list box that asks for consent is never ticked beforehand, and a form is created once on a double click
+- The payment page only gets the payer's email address when the visitor typed it as the one that matched

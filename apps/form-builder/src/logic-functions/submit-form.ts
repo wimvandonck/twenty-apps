@@ -5,6 +5,7 @@ import { kv, Response, type RoutePayload } from 'twenty-sdk/logic-function';
 import { HONEYPOT_FIELD_NAME } from 'src/constants/honeypot-field-name';
 import { createCheckoutApi } from 'src/twenty-client/create-checkout-api';
 import { createConsentApi } from 'src/twenty-client/create-consent-api';
+import { createPatientRecordApi, patiently } from 'src/twenty-client/create-patient-record-api';
 import { createRecordApi } from 'src/twenty-client/create-record-api';
 import { createRecordByIdLoader } from 'src/twenty-client/create-record-by-id-loader';
 import { createRelationRecordLoader } from 'src/twenty-client/create-relation-record-loader';
@@ -29,6 +30,12 @@ const json = (status: number, body: unknown) =>
 
 const handler = async (event: RoutePayload) => {
   const client = new RestApiClient();
+  const startedAt = Date.now();
+  // A large order can reach Twenty's limit on requests: wait for it, and keep
+  // time for the Consents app, which waits up to 15 seconds itself, and to undo.
+  const patience = { stopWaitingAt: startedAt + 30_000 };
+  const api = createPatientRecordApi(createRecordApi(client), patience);
+  const undoApi = createPatientRecordApi(createRecordApi(client), { stopWaitingAt: startedAt + 55_000 });
   const body = (event.body ?? {}) as {
     values?: unknown;
     lists?: unknown;
@@ -75,8 +82,9 @@ const handler = async (event: RoutePayload) => {
     await addChosenRelations(definition, createRecordByIdLoader(client)),
     definition.lists.length > 0 ? await fetchLists(client) : null,
   );
-  const result = await processSubmission(checked, values, createRecordApi(client), messages, optIns, {
-    consentApi: createConsentApi(client),
+  const result = await processSubmission(checked, values, api, messages, optIns, {
+    consentApi: { record: patiently(createConsentApi(client).record, patience) },
+    undoApi,
     // Prices come from the records in Twenty, never from the browser.
     pickerChoices: await loadPickerChoices(definition, createRelationRecordLoader(client)),
     picks: (typeof body.picks === 'object' && body.picks !== null ? body.picks : {}) as Record<string, Record<string, unknown>>,
@@ -108,7 +116,7 @@ export default defineLogicFunction({
   universalIdentifier: '5c4351a6-098d-4aed-a04d-a0be67e0ee78',
   name: 'submit-form',
   description: 'Receives a public form submission and writes its records',
-  timeoutSeconds: 30,
+  timeoutSeconds: 60,
   handler,
   httpRouteTriggerSettings: {
     path: '/forms/:formId',

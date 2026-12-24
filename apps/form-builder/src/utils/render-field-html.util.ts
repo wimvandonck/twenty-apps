@@ -20,6 +20,8 @@ export const renderFieldHtml = (
   field: FormField,
   messages: PublicFormMessages,
   countsTowardsTotal = false,
+  // The currency of the form's total, chosen first for an amount that counts.
+  totalCurrency?: string,
 ): string => {
   const id = escapeHtml(`${recordKey}-${field.name}`);
   const target = `data-record="${escapeHtml(recordKey)}" data-field="${escapeHtml(field.name)}"`;
@@ -69,7 +71,7 @@ export const renderFieldHtml = (
       return `<fieldset><legend>${label}</legend><div class="row">${part('firstName', messages.firstName)}${part('lastName', messages.lastName)}</div></fieldset>`;
     case 'CURRENCY':
       return `<fieldset><legend>${label}</legend><div class="row">${part('amount', messages.amount, 'number', required, countsTowardsTotal ? ' data-counts' : '')}<div><label for="${id}-currencyCode">${escapeHtml(messages.currency)}</label><select id="${id}-currencyCode" ${target} data-part="currencyCode">${CURRENCY_CODES.map(
-        (code) => `<option value="${code}"${parts.currencyCode === code ? ' selected' : ''}>${code}</option>`,
+        (code) => `<option value="${code}"${(parts.currencyCode || (countsTowardsTotal ? totalCurrency : undefined)) === code ? ' selected' : ''}>${code}</option>`,
       ).join('')}</select></div></div></fieldset>`;
     case 'ADDRESS':
       return `<fieldset><legend>${label}</legend><div class="row">${part('street', messages.street)}${part('postcode', messages.postcode, 'text', '')}${part('city', messages.city, 'text', '')}${part('country', messages.country, 'text', '')}</div></fieldset>`;

@@ -18,12 +18,15 @@ import { computeTotal } from 'src/utils/compute-total.util';
 import { describeError } from 'src/utils/describe-error.util';
 import { buildMatchFilter } from 'src/utils/build-match-filter.util';
 import { buildRecordData } from 'src/utils/build-record-data.util';
+import { isPhoneRefusal } from 'src/utils/is-phone-refusal.util';
 import { keepEmptyFields } from 'src/utils/keep-empty-fields.util';
 import { sortRecordsByLinks } from 'src/utils/sort-records-by-links.util';
 
 export type SubmissionOptions = {
   // Records consents; without it, consent boxes are ignored.
   consentApi?: ConsentApi;
+  // Undoes a failed submission; it may wait longer than api does.
+  undoApi?: RecordApi;
   // The consent boxes the visitor ticked: consent key -> true.
   consents?: SubmissionOptIns;
   language?: string;
@@ -37,8 +40,8 @@ export type SubmissionOptions = {
 // Validates a whole submission first, then writes the records in link order,
 // the junction records that connect them, the list memberships and the
 // consents. If a write fails, the records this submission created are
-// removed again. A record matched to an existing one cannot be put back, so
-// it is only updated once everything else is written.
+// removed again. A record matched to an existing one is only updated once
+// those are written, and gets its old values back when a consent then fails.
 export const processSubmission = async (
   definition: FormDefinition,
   values: SubmissionValues,
@@ -77,6 +80,7 @@ export const processSubmission = async (
         Object.fromEntries(built.map(({ record, data }) => [record.key, data])),
         pickersMicros,
         messages,
+        definition.records,
       )
     : { totalMicros: pickersMicros, errors: [] };
   const errors = [
@@ -104,11 +108,11 @@ export const processSubmission = async (
   }
 
   const recordIds = new Map<string, string>();
-  const lineIds = new Map<string, string[]>();
   let paymentId: string | undefined;
   const createdKeys = new Set<string>();
   const created: Array<{ objectNamePlural: string; id: string }> = [];
   const matched: Array<{ record: FormRecord; id: string; data: Record<string, unknown> }> = [];
+  const updated: Array<{ objectNamePlural: string; id: string; before: Record<string, unknown> }> = [];
 
   try {
     for (const { record, data } of built) {
@@ -136,9 +140,28 @@ export const processSubmission = async (
       }
     }
 
-    for (const { picker, lines } of pickerLines) {
-      const ids: string[] = [];
+    if (definition.payment?.createPayment && total.totalMicros > 0) {
+      const payerId = definition.payment.payerRecordKey ? recordIds.get(definition.payment.payerRecordKey) : undefined;
 
+      paymentId = await api.create(PAYMENT_OBJECT_NAME_PLURAL, {
+        name: definition.title || 'Form payment',
+        amount: { amountMicros: total.totalMicros, currencyCode },
+        status: 'OPEN',
+        ...(payerId ? { payerId } : {}),
+      });
+      created.push({ objectNamePlural: PAYMENT_OBJECT_NAME_PLURAL, id: paymentId });
+
+      for (const link of definition.payment.paymentLinks) {
+        const record = definition.records.find(({ key }) => key === link.recordKey);
+        const id = record && recordIds.get(record.key);
+
+        if (record && id) {
+          await api.update(record.objectNamePlural, id, { [link.joinColumnName]: paymentId });
+        }
+      }
+    }
+
+    for (const { picker, lines } of pickerLines) {
       for (const line of lines) {
         const data = { ...line };
 
@@ -146,13 +169,18 @@ export const processSubmission = async (
           data[link.joinColumnName] = recordIds.get(link.recordKey);
         }
 
+        if (paymentId !== undefined) {
+          for (const link of definition.payment?.paymentLinks ?? []) {
+            if (link.pickerKey === picker.key) {
+              data[link.joinColumnName] = paymentId;
+            }
+          }
+        }
+
         const id = await api.create(picker.line.objectNamePlural, data);
 
-        ids.push(id);
         created.push({ objectNamePlural: picker.line.objectNamePlural, id });
       }
-
-      lineIds.set(picker.key, ids);
     }
 
     for (const link of definition.links) {
@@ -207,37 +235,22 @@ export const processSubmission = async (
       }
     }
 
-    if (definition.payment?.createPayment && total.totalMicros > 0) {
-      const payerId = definition.payment.payerRecordKey ? recordIds.get(definition.payment.payerRecordKey) : undefined;
+    for (const { record, id, data } of matched) {
+      const existing = await api.read(record.objectNamePlural, id);
+      const changes = keepEmptyFields(record, data, existing);
 
-      paymentId = await api.create(PAYMENT_OBJECT_NAME_PLURAL, {
-        name: definition.title || 'Form payment',
-        amount: { amountMicros: total.totalMicros, currencyCode },
-        status: 'OPEN',
-        ...(payerId ? { payerId } : {}),
-      });
-      created.push({ objectNamePlural: PAYMENT_OBJECT_NAME_PLURAL, id: paymentId });
-
-      for (const link of definition.payment.paymentLinks) {
-        if (link.recordKey) {
-          const record = definition.records.find(({ key }) => key === link.recordKey);
-          const id = recordIds.get(link.recordKey);
-
-          if (record && id) {
-            await api.update(record.objectNamePlural, id, { [link.joinColumnName]: paymentId });
-          }
-        }
-
-        if (link.pickerKey) {
-          const picker = definition.pickers.find(({ key }) => key === link.pickerKey);
-
-          for (const id of lineIds.get(link.pickerKey) ?? []) {
-            await api.update(picker?.line.objectNamePlural ?? '', id, { [link.joinColumnName]: paymentId });
-          }
-        }
+      if (Object.keys(changes).length > 0) {
+        // Noted first: an update whose answer got lost has to be undone too.
+        updated.push({
+          objectNamePlural: record.objectNamePlural,
+          id,
+          before: Object.fromEntries(Object.keys(changes).map((name) => [name, existing[name] ?? null])),
+        });
+        await api.update(record.objectNamePlural, id, changes);
       }
     }
 
+    // Last, because it cannot be taken back: a confirmation email may go out.
     if (options.consentApi) {
       for (const [recordKey, changes] of buildConsentChanges(definition, consents, optIns, options.language)) {
         const personId = recordIds.get(recordKey);
@@ -247,25 +260,40 @@ export const processSubmission = async (
         }
       }
     }
-
-    for (const { record, id, data } of matched) {
-      const changes = keepEmptyFields(record, data, record.overwrite ? {} : await api.read(record.objectNamePlural, id));
-
-      if (Object.keys(changes).length > 0) {
-        await api.update(record.objectNamePlural, id, changes);
-      }
-    }
   } catch (error) {
     console.error(`Form submission failed: ${describeError(error)}`);
 
+    const undoApi = options.undoApi ?? api;
+
+    // Backwards: two records of the form may have changed the same person.
+    for (const { objectNamePlural, id, before } of updated.reverse()) {
+      await undoApi.update(objectNamePlural, id, before).catch((updateError: unknown) => {
+        console.error(`Record ${id} of ${objectNamePlural} kept the values of a failed submission: ${describeError(updateError)}`);
+      });
+    }
+
     for (const { objectNamePlural, id } of created.reverse()) {
-      await api.remove(objectNamePlural, id).catch((removeError: unknown) => {
+      await undoApi.remove(objectNamePlural, id).catch((removeError: unknown) => {
         console.error(`Record ${id} of ${objectNamePlural} stayed after a failed submission: ${describeError(removeError)}`);
       });
     }
 
-    return { ok: false, status: 500, errors: [messages.genericError] };
+    const phones = isPhoneRefusal(error)
+      ? built.flatMap(({ record, data }) => record.fields.filter(({ name, type, hidden }) => type === 'PHONES' && !hidden && data[name] !== undefined))
+      : [];
+
+    return phones.length > 0
+      ? { ok: false, status: 422, errors: phones.map(({ label }) => messages.invalidPhone.replace('{label}', label)) }
+      : { ok: false, status: 500, errors: [messages.genericError] };
   }
 
-  return paymentId ? { ok: true, paymentId, totalMicros: total.totalMicros } : { ok: true };
+  const isPayerUnproven = matched.some(
+    ({ record }) =>
+      record.key === definition.payment?.payerRecordKey &&
+      record.fields.some(({ name, type }) => name === record.matchFieldName && type !== 'EMAILS'),
+  );
+
+  return paymentId
+    ? { ok: true, paymentId, totalMicros: total.totalMicros, ...(isPayerUnproven ? { isPayerUnproven } : {}) }
+    : { ok: true };
 };

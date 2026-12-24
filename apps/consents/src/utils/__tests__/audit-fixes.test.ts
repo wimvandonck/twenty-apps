@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryRecordStore } from 'src/twenty-client/__tests__/memory-record-store';
 import { createRecordStore } from 'src/twenty-client/create-record-store';
 import { fetchChanges } from 'src/twenty-client/fetch-changes';
-import { fetchPendingConsents } from 'src/twenty-client/fetch-pending-consents';
+import { completePendingConsents, fetchUnsentConsents } from 'src/twenty-client/fetch-pending-consents';
 import { type AppConfig } from 'src/types/app-config';
 import { type PreferenceData } from 'src/types/preference-data';
 import { type RecordStore } from 'src/types/record-store';
@@ -339,7 +339,7 @@ describe('the hourly run (audit #7)', () => {
       };
     const slowStore: RecordStore = { ...store, find: slow(store.find), findOne: slow(store.findOne) };
 
-    expect(await fetchPendingConsents(slowStore)).toHaveLength(40);
+    expect(await completePendingConsents(slowStore, await fetchUnsentConsents(slowStore))).toHaveLength(40);
     expect(most).toBeLessThanOrEqual(10);
   });
 });

@@ -3,7 +3,15 @@ import { type StripeDeps } from 'src/types/stripe-deps';
 import { buildCheckoutParams } from 'src/utils/build-checkout-params.util';
 import { toStripeLocale } from 'src/utils/to-stripe-locale.util';
 
-export type StartCheckoutInput = { paymentId: string; successUrl?: string; cancelUrl?: string; locale?: string };
+export type StartCheckoutInput = {
+  paymentId: string;
+  successUrl?: string;
+  cancelUrl?: string;
+  locale?: string;
+  // False when the visitor may not be the payer on record: the page would show
+  // them that person's email address.
+  prefillEmail?: boolean;
+};
 
 export type StartCheckoutResult = { ok: true; url: string } | { ok: false; error: string };
 
@@ -54,7 +62,7 @@ export const startCheckout = async (
       currencyCode: payment.currencyCode,
       successUrl: input.successUrl ?? `${config.publicBaseUrl}/s/stripe/return?result=success${lang}`,
       cancelUrl: input.cancelUrl ?? `${config.publicBaseUrl}/s/stripe/return?result=cancel${lang}`,
-      ...(payment.payerEmail ? { customerEmail: payment.payerEmail } : {}),
+      ...(payment.payerEmail && input.prefillEmail !== false ? { customerEmail: payment.payerEmail } : {}),
       paymentMethods: config.paymentMethods,
       ...(input.locale ? { locale: toStripeLocale(input.locale) } : {}),
     }),
