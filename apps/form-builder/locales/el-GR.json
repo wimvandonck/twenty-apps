@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "Το {column} αντιγράφεται από την επιλογή",
   "{column} points at {record}": "Το {column} δείχνει στο {record}",
   "{line} has no relation to {source}.": "Το {line} δεν έχει σχέση με το {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Πληρωμή online με Stripe αμέσως μετά την αποστολή (απαιτεί την εφαρμογή Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Πληρωμή online με Stripe αμέσως μετά την αποστολή (απαιτεί την εφαρμογή Stripe payments)",
+  "Replace details that are already filled in": "Αντικατάσταση στοιχείων που είναι ήδη συμπληρωμένα",
+  "Anyone who fills in a matching value can change this record.": "Όποιος συμπληρώσει μια τιμή που ταιριάζει μπορεί να αλλάξει αυτή την εγγραφή."
 }

@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} копируется из выбора",
   "{column} points at {record}": "{column} указывает на {record}",
   "{line} has no relation to {source}.": "{line} не связан с {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Оплатить онлайн через Stripe сразу после отправки (нужно приложение Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Оплатить онлайн через Stripe сразу после отправки (нужно приложение Stripe payments)",
+  "Replace details that are already filled in": "Заменять уже заполненные данные",
+  "Anyone who fills in a matching value can change this record.": "Любой, кто введёт совпадающее значение, сможет изменить эту запись."
 }

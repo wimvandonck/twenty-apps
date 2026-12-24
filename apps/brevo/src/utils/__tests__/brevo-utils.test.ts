@@ -5,7 +5,7 @@ import { chunk } from 'src/utils/chunk.util';
 import { consentAttributeName } from 'src/utils/consent-attribute-name.util';
 import { isValidWebhookToken } from 'src/utils/is-valid-webhook-token.util';
 import { parseUnsubscribe, parseUnsubscribes } from 'src/utils/parse-unsubscribe.util';
-import { escapeLike, pickPersonByEmail } from 'src/utils/pick-person-by-email.util';
+import { escapeLike, pickPeopleByEmail } from 'src/utils/pick-people-by-email.util';
 import { readBrevoConfig } from 'src/utils/read-brevo-config.util';
 
 describe('consentAttributeName', () => {
@@ -23,19 +23,20 @@ describe('buildContactUpsert', () => {
         email: ' Ann@Example.org ',
         firstName: 'Ann',
         lastName: 'Peeters',
+        preferencesUrl: 'https://crm.test/p',
         consents: { CONSENT_NIEUWSBRIEF: true },
         listIds: [7],
       }),
     ).toEqual({
       email: 'ann@example.org',
-      attributes: { FIRSTNAME: 'Ann', LASTNAME: 'Peeters', CONSENT_NIEUWSBRIEF: true },
+      attributes: { FIRSTNAME: 'Ann', LASTNAME: 'Peeters', PREFERENCES_URL: 'https://crm.test/p', CONSENT_NIEUWSBRIEF: true },
       listIds: [7],
       updateEnabled: true,
     });
   });
 
   it('leaves out empty names and lists', () => {
-    expect(buildContactUpsert({ email: 'a@b.c', firstName: '', lastName: '', consents: {}, listIds: [] })).toEqual({
+    expect(buildContactUpsert({ email: 'a@b.c', firstName: '', lastName: '', preferencesUrl: null, consents: {}, listIds: [] })).toEqual({
       email: 'a@b.c',
       attributes: {},
       updateEnabled: true,
@@ -109,16 +110,16 @@ describe('readBrevoConfig', () => {
   });
 });
 
-describe('pickPersonByEmail', () => {
+describe('pickPeopleByEmail', () => {
   const person = (id: string, primaryEmail: string) => ({ id, emails: { primaryEmail } });
 
-  it('takes the one person whose email is exactly this one, whatever the case', () => {
-    expect(pickPersonByEmail([person('a', 'john.doe@x.com'), person('b', 'John_Doe@x.com')], 'john_doe@X.com')).toBe('b');
+  it('takes the people whose email is exactly this one, whatever the case', () => {
+    expect(pickPeopleByEmail([person('a', 'john.doe@x.com'), person('b', 'John_Doe@x.com')], 'john_doe@X.com')).toEqual(['b']);
   });
 
-  it('gives nobody when no email or several match exactly', () => {
-    expect(pickPersonByEmail([person('a', 'john.doe@x.com')], 'john_doe@x.com')).toBeNull();
-    expect(pickPersonByEmail([person('a', 'ann@x.com'), person('b', 'ANN@x.com')], 'ann@x.com')).toBeNull();
+  it('gives nobody when no email matches, and everyone who shares it', () => {
+    expect(pickPeopleByEmail([person('a', 'john.doe@x.com')], 'john_doe@x.com')).toEqual([]);
+    expect(pickPeopleByEmail([person('a', 'ann@x.com'), person('b', 'ANN@x.com')], 'ann@x.com')).toEqual(['a', 'b']);
   });
 
   it('escapes the wildcards of a like filter', () => {

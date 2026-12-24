@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} از انتخاب کپی می‌شود",
   "{column} points at {record}": "{column} به {record} اشاره دارد",
   "{line} has no relation to {source}.": "{line} با {source} رابطه‌ای ندارد.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "پرداخت آنلاین با Stripe درست پس از ارسال (به برنامه Stripe payments نیاز دارد)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "پرداخت آنلاین با Stripe درست پس از ارسال (به برنامه Stripe payments نیاز دارد)",
+  "Replace details that are already filled in": "جایگزینی اطلاعاتی که از قبل پر شده‌اند",
+  "Anyone who fills in a matching value can change this record.": "هر کسی که مقدار منطبقی وارد کند می‌تواند این رکورد را تغییر دهد."
 }

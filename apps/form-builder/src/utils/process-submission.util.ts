@@ -6,6 +6,7 @@ import {
 import { PAYMENT_OBJECT_NAME_PLURAL } from 'src/constants/payment-object';
 import { type ConsentApi } from 'src/types/consent-api';
 import { type FormDefinition } from 'src/types/form-definition';
+import { type FormRecord } from 'src/types/form-record';
 import { type PublicFormMessages } from 'src/types/public-form-messages';
 import { type RecordApi } from 'src/types/record-api';
 import { type SubmissionResult } from 'src/types/submission-result';
@@ -17,6 +18,7 @@ import { computeTotal } from 'src/utils/compute-total.util';
 import { describeError } from 'src/utils/describe-error.util';
 import { buildMatchFilter } from 'src/utils/build-match-filter.util';
 import { buildRecordData } from 'src/utils/build-record-data.util';
+import { keepEmptyFields } from 'src/utils/keep-empty-fields.util';
 import { sortRecordsByLinks } from 'src/utils/sort-records-by-links.util';
 
 export type SubmissionOptions = {
@@ -106,7 +108,7 @@ export const processSubmission = async (
   let paymentId: string | undefined;
   const createdKeys = new Set<string>();
   const created: Array<{ objectNamePlural: string; id: string }> = [];
-  const matched: Array<{ objectNamePlural: string; id: string; data: Record<string, unknown> }> = [];
+  const matched: Array<{ record: FormRecord; id: string; data: Record<string, unknown> }> = [];
 
   try {
     for (const { record, data } of built) {
@@ -123,7 +125,7 @@ export const processSubmission = async (
         filter === null ? null : await api.findIdByFilter(record.objectNamePlural, filter);
 
       if (existingId !== null) {
-        matched.push({ objectNamePlural: record.objectNamePlural, id: existingId, data });
+        matched.push({ record, id: existingId, data });
         recordIds.set(record.key, existingId);
       } else {
         const id = await api.create(record.objectNamePlural, data);
@@ -236,10 +238,6 @@ export const processSubmission = async (
       }
     }
 
-    for (const { objectNamePlural, id, data } of matched) {
-      await api.update(objectNamePlural, id, data);
-    }
-
     if (options.consentApi) {
       for (const [recordKey, changes] of buildConsentChanges(definition, consents, optIns, options.language)) {
         const personId = recordIds.get(recordKey);
@@ -249,11 +247,21 @@ export const processSubmission = async (
         }
       }
     }
+
+    for (const { record, id, data } of matched) {
+      const changes = keepEmptyFields(record, data, record.overwrite ? {} : await api.read(record.objectNamePlural, id));
+
+      if (Object.keys(changes).length > 0) {
+        await api.update(record.objectNamePlural, id, changes);
+      }
+    }
   } catch (error) {
     console.error(`Form submission failed: ${describeError(error)}`);
 
     for (const { objectNamePlural, id } of created.reverse()) {
-      await api.remove(objectNamePlural, id).catch(() => undefined);
+      await api.remove(objectNamePlural, id).catch((removeError: unknown) => {
+        console.error(`Record ${id} of ${objectNamePlural} stayed after a failed submission: ${describeError(removeError)}`);
+      });
     }
 
     return { ok: false, status: 500, errors: [messages.genericError] };

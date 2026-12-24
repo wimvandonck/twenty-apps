@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} este copiat din opțiune",
   "{column} points at {record}": "{column} indică spre {record}",
   "{line} has no relation to {source}.": "{line} nu are relație cu {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Plătește online cu Stripe imediat după trimitere (necesită aplicația Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Plătește online cu Stripe imediat după trimitere (necesită aplicația Stripe payments)",
+  "Replace details that are already filled in": "Înlocuiește datele deja completate",
+  "Anyone who fills in a matching value can change this record.": "Oricine completează o valoare care se potrivește poate modifica această înregistrare."
 }

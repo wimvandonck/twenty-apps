@@ -98,6 +98,25 @@ describe('evaluateDefinition', () => {
     ).rejects.toThrow('not a number or a date');
   });
 
+  it('reads a decimal comma, and refuses what could be read as something else', async () => {
+    const { deps } = createDeps();
+    const total = (value: string) =>
+      evaluateDefinition(
+        {
+          match: 'ALL',
+          conditions: [
+            { type: 'related', object: 'donations', relation: 'donor', measure: { aggregate: 'SUM', field: 'amount.amountMicros' }, operator: 'GTE', value },
+          ],
+        },
+        deps,
+        NOW,
+      );
+
+    expect(sorted(await total('60,5'))).toEqual(['charlotte']);
+    await expect(total('1,250')).rejects.toThrow('not a number or a date');
+    await expect(total('50.')).rejects.toThrow('not a number or a date');
+  });
+
   it('includes people without linked records when zero matches', async () => {
     const { deps } = createDeps();
     const result = await evaluateDefinition(

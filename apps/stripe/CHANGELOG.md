@@ -8,6 +8,9 @@ All notable changes to this application are documented in this file.
 - A payment only becomes paid when Stripe received exactly its amount and currency
 - `POST /s/stripe/checkout` refuses a `paymentId` that is not a UUID and return addresses that are not `https://`
 - Checkouts open for every locale: languages Stripe Checkout doesn't have fall back to the visitor's browser language, and `pt-BR`, `zh-TW` and the like are kept
+- Money received for a payment that is already paid or refunded, or was deleted, is reported in the function's log instead of passing unnoticed
+- A failed bank payment no longer goes back to pending when Stripe's events arrive out of order, and a cancelled payment stays cancelled when its checkout expires
+- The thank-you page no longer says a payment went through while a bank payment is still being processed
 - Amounts in three-decimal currencies (BHD, JOD, KWD, OMR, TND) are no longer ten times too small
 
 ## 0.1.0

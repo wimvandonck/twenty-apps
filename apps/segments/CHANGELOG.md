@@ -13,6 +13,10 @@ All notable changes to this application are documented in this file.
 - Every 15 minutes the segments calculated longest ago go first, and one failing segment no longer holds up the others
 - `@today` is the date in Belgium, and a shift in months stays in the month it lands in (31 March minus one month is 28 February)
 - A value written as text, such as "50", is read as a number
+- A number with a decimal comma ("12,5") is read as that number instead of as a date, and a value that is neither a number nor a date is refused
+- Large segments no longer stop halfway at Twenty's limit on requests: people are added per 60, the calculation waits for the limit to pass, and what doesn't fit in one run follows in the next
+- A static segment, or a segment that was given another list, is only finished once everyone is on the list. Before, a run that was cut off could leave people out for good
+- Someone who leaves a segment is taken off the list. The app asked Twenty to destroy the list membership, which its role doesn't allow
 - Definitions with anything but plain API names in `object`, `relation`, `via` or `field` are refused
 - The editor shows a definition it can't read as an error instead of an empty one
 

@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} được sao chép từ lựa chọn",
   "{column} points at {record}": "{column} trỏ tới {record}",
   "{line} has no relation to {source}.": "{line} không có quan hệ với {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Thanh toán trực tuyến bằng Stripe ngay sau khi gửi (cần ứng dụng Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Thanh toán trực tuyến bằng Stripe ngay sau khi gửi (cần ứng dụng Stripe payments)",
+  "Replace details that are already filled in": "Thay thế thông tin đã được điền",
+  "Anyone who fills in a matching value can change this record.": "Bất kỳ ai nhập giá trị trùng khớp đều có thể thay đổi bản ghi này."
 }

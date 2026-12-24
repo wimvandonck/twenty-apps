@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} se kopira iz izbora",
   "{column} points at {record}": "{column} upućuje na {record}",
   "{line} has no relation to {source}.": "{line} nema vezu sa {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Plati na mreži preko Stripe odmah posle slanja (potrebna je aplikacija Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Plati na mreži preko Stripe odmah posle slanja (potrebna je aplikacija Stripe payments)",
+  "Replace details that are already filled in": "Zameni podatke koji su već popunjeni",
+  "Anyone who fills in a matching value can change this record.": "Svako ko unese odgovarajuću vrednost može da izmeni ovaj zapis."
 }

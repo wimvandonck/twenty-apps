@@ -1,4 +1,5 @@
 import { CURRENCY_CODES } from 'src/constants/currency-codes';
+import { MAX_TEXT_LENGTH } from 'src/constants/max-text-length';
 import { DEFAULT_TODAY } from 'src/constants/relative-defaults';
 import { type FormField } from 'src/types/form-field';
 import { type PublicFormMessages } from 'src/types/public-form-messages';
@@ -47,7 +48,7 @@ export const renderFieldHtml = (
     case 'BOOLEAN':
       return `<div class="field"><label class="check" for="${id}"><input id="${id}" type="checkbox" ${target} data-kind="boolean"${field.defaultValue === true ? ' checked' : ''}${required}><span>${label}</span></label></div>`;
     case 'RICH_TEXT':
-      return `<div class="field"><label for="${id}">${label}</label><textarea id="${id}" ${target}${required}>${prefill}</textarea></div>`;
+      return `<div class="field"><label for="${id}">${label}</label><textarea id="${id}" maxlength="${MAX_TEXT_LENGTH}" ${target}${required}>${prefill}</textarea></div>`;
     case 'DATE_TIME':
       return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="datetime-local" ${target} data-kind="datetime"${computed}${required}></div>`;
     case 'DATE':
@@ -73,6 +74,6 @@ export const renderFieldHtml = (
     case 'ADDRESS':
       return `<fieldset><legend>${label}</legend><div class="row">${part('street', messages.street)}${part('postcode', messages.postcode, 'text', '')}${part('city', messages.city, 'text', '')}${part('country', messages.country, 'text', '')}</div></fieldset>`;
     default:
-      return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${INPUT_TYPES[field.type] ?? 'text'}" ${target}${field.type === 'NUMBER' ? ' step="any"' : ''}${field.type === 'LINKS' ? ' inputmode="url" autocomplete="url"' : ''}${value}${required}></div>`;
+      return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${INPUT_TYPES[field.type] ?? 'text'}" ${field.type === 'NUMBER' ? '' : `maxlength="${MAX_TEXT_LENGTH}" `}${target}${field.type === 'NUMBER' ? ' step="any"' : ''}${field.type === 'LINKS' ? ' inputmode="url" autocomplete="url"' : ''}${value}${required}></div>`;
   }
 };

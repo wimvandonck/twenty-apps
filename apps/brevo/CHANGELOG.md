@@ -4,9 +4,16 @@ All notable changes to this application are documented in this file.
 
 ## Unreleased
 
+- A list with a required email type only has members with a granted consent for it on its Brevo list; withdrawing takes the contact off
+- The nightly sync compares Brevo with Twenty and also takes off contacts who left, were deleted, changed address or are on a list that is no longer synced; it covers everyone with a consent, not only list members
+- A changed email address or a deleted person leaves the Brevo lists right away
+- A person's preferences link is written to the PREFERENCES_URL attribute
+- Leaving a list after an unsubscribe in Brevo works; Twenty refused the removal
+- A sync that fails on a rate limit, a server error or a lost connection is tried again
+- A consent withdrawn while the contact is being written no longer ends up as granted in Brevo
 - A webhook token shorter than 24 characters logs a warning; choose a longer one in the app's settings and in the webhook address in Brevo
 - A consent is no longer left out when Twenty can't be read for a moment; that person is counted as failed and written the next night
-- The nightly sync writes someone on several lists once, reads the email types once, and goes on when one list fails
+- The nightly sync goes on when one list fails
 - An unsubscribe still takes the person off the lists when withdrawing the consents fails, and Brevo is asked to send it again
 - Batched webhooks, with several unsubscribes in one call, are handled
 - An address with spaces around it is removed from a Brevo list under the same spelling it was added with

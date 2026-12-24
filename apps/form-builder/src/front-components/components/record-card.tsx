@@ -8,6 +8,7 @@ import { useTheme } from 'twenty-ui/theme';
 
 import { MATCH_FIELD_TYPES } from 'src/constants/match-field-types';
 import { FieldRow } from 'src/front-components/components/field-row';
+import { LabelledCheckbox } from 'src/front-components/components/labelled-checkbox';
 import { OptionSelect } from 'src/front-components/components/option-select';
 import { type FormField } from 'src/types/form-field';
 import { type FormFieldOption } from 'src/types/form-field-option';
@@ -119,12 +120,22 @@ export const RecordCard = ({
           onChange={(matchFieldName) =>
             onChange(
               matchFieldName === ALWAYS_CREATE
-                ? { ...record, mode: 'CREATE', matchFieldName: undefined }
+                ? { ...record, mode: 'CREATE', matchFieldName: undefined, overwrite: undefined }
                 : { ...record, mode: 'UPSERT', matchFieldName },
             )
           }
         />
       </div>
+      {record.mode === 'UPSERT' && (
+        <LabelledCheckbox
+          label={t('Replace details that are already filled in')}
+          checked={record.overwrite === true}
+          onChange={(checked) => onChange({ ...record, overwrite: checked ? true : undefined })}
+        />
+      )}
+      {record.mode === 'UPSERT' && record.overwrite === true && (
+        <Callout status="warning" title={t('Anyone who fills in a matching value can change this record.')} />
+      )}
       {object === undefined && <Callout status="error" title={t('This object no longer exists')} />}
       {blockingFields.length > 0 && (
         <Callout

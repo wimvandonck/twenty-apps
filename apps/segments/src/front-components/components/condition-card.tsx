@@ -131,7 +131,8 @@ const RelatedFields = ({
           onChange={(event) => {
             const text = event.target.value;
             const number = Number(text);
-            onChange({ ...condition, value: isDate || text === '' || Number.isNaN(number) ? text : number });
+            // Only what reads back the same becomes a number, or the dot of a half typed "12." would vanish.
+            onChange({ ...condition, value: !isDate && String(number) === text ? number : text });
           }}
         />
       </Field.Root>

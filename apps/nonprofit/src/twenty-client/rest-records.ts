@@ -11,17 +11,8 @@ export const restRecords = (client: RestApiClient = new RestApiClient()) => ({
   // Every matching record, past the 200 one call returns.
   list: (namePlural: string, filter: string, max = 10_000): Promise<RestRecord[]> =>
     fetchAllPages<RestRecord>((path, query) => client.get(path, { query }), `/rest/${namePlural}`, { filter }, max),
-  get: async (namePlural: string, id: string): Promise<RestRecord | null> => {
-    try {
-      const response = await client.get<OneResponse>(`/rest/${namePlural}/${id}`);
-
-      return Object.values(response.data)[0] ?? null;
-    } catch {
-      return null;
-    }
-  },
-  // Like get, but null only for a record that does not exist: an outage of
-  // Twenty is thrown instead of being taken for a missing record.
+  // Null only for a record that does not exist: an outage of Twenty is
+  // thrown instead of being taken for a missing record.
   getOrFail: async (namePlural: string, id: string): Promise<RestRecord | null> => {
     try {
       const response = await client.get<OneResponse>(`/rest/${namePlural}/${id}`);

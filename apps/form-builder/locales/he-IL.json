@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} מועתק מהבחירה",
   "{column} points at {record}": "{column} מצביע על {record}",
   "{line} has no relation to {source}.": "ל-{line} אין קשר ל-{source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "תשלום מקוון ב-Stripe מיד לאחר השליחה (נדרשת אפליקציית Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "תשלום מקוון ב-Stripe מיד לאחר השליחה (נדרשת אפליקציית Stripe payments)",
+  "Replace details that are already filled in": "החלפת פרטים שכבר מולאו",
+  "Anyone who fills in a matching value can change this record.": "כל מי שמזין ערך תואם יכול לשנות את הרשומה הזו."
 }

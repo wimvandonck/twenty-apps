@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} копіюється з вибору",
   "{column} points at {record}": "{column} вказує на {record}",
   "{line} has no relation to {source}.": "{line} не пов'язаний із {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Оплатити онлайн через Stripe одразу після надсилання (потрібен застосунок Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Оплатити онлайн через Stripe одразу після надсилання (потрібен застосунок Stripe payments)",
+  "Replace details that are already filled in": "Замінювати вже заповнені дані",
+  "Anyone who fills in a matching value can change this record.": "Кожен, хто введе відповідне значення, може змінити цей запис."
 }

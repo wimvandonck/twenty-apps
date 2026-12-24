@@ -3,12 +3,12 @@ type Page<T> = { data: Record<string, T[]>; pageInfo?: { hasNextPage?: boolean; 
 export type PageGetter = <T>(path: string, query: Record<string, string | number>) => Promise<Page<T>>;
 
 // Twenty's REST API returns at most 200 records per call. This follows the
-// cursor until every record is read, or until max records.
+// cursor until every record is read, or until max records when given.
 export const fetchAllPages = async <T>(
   get: PageGetter,
   path: string,
   query: Record<string, string | number> = {},
-  max = 10_000,
+  max = Infinity,
 ): Promise<T[]> => {
   const records: T[] = [];
   let cursor: string | null | undefined;

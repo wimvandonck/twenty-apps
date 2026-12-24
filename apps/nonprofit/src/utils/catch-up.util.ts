@@ -1,0 +1,49 @@
+import { type RestRecord } from 'src/twenty-client/rest-records';
+import { fillMembership } from 'src/utils/fill-membership.util';
+import { updateInChunks } from 'src/utils/update-in-chunks.util';
+
+type Records = {
+  getOrFail: (namePlural: string, id: string) => Promise<RestRecord | null>;
+  list: (namePlural: string, filter: string) => Promise<RestRecord[]>;
+  update: (namePlural: string, id: string, data: Record<string, unknown>) => Promise<void>;
+};
+
+const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+
+const BEHIND_A_PAID_PAYMENT: Array<[string, string, Record<string, string>]> = [
+  ['registrations', 'paymentStatus[eq]:UNPAID', { paymentStatus: 'PAID' }],
+  ['memberships', 'status[eq]:PENDING', { status: 'ACTIVE' }],
+  ['orders', 'status[eq]:OPEN', { status: 'PAID' }],
+];
+
+// Finishes what the reactions to the last two days' changes could not, for
+// example during an outage of Twenty. Older records are left alone, and so are
+// refunds: a membership or order someone kept on purpose must not be cancelled.
+export const catchUp = async (records: Records, now: Date, today: string): Promise<{ failed: number }> => {
+  const since = new Date(now.getTime() - TWO_DAYS_MS).toISOString();
+  const unfinished = await records.list(
+    'memberships',
+    `and(endsOn[is]:NULL,membershipTypeId[is]:NOT_NULL,createdAt[gte]:"${since}")`,
+  );
+  const memberships = await updateInChunks(unfinished, ({ id }) => fillMembership(records, id, today), 5);
+  const paid = new Set((await records.list('payments', `and(status[eq]:PAID,updatedAt[gte]:"${since}")`)).map(({ id }) => id));
+  let failed = memberships.failed;
+
+  if (paid.size === 0) {
+    return { failed };
+  }
+
+  // Asks for the records that are behind instead of per payment, which would
+  // run into Twenty's limit on requests.
+  for (const [namePlural, behind, patch] of BEHIND_A_PAID_PAYMENT) {
+    const linked = await records.list(namePlural, `and(paymentId[is]:NOT_NULL,${behind})`);
+    const result = await updateInChunks(
+      linked.filter(({ paymentId }) => paid.has(String(paymentId))),
+      ({ id }) => records.update(namePlural, id, patch),
+    );
+
+    failed += result.failed;
+  }
+
+  return { failed };
+};

@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} は選択からコピーされます",
   "{column} points at {record}": "{column} は {record} を指します",
   "{line} has no relation to {source}.": "{line} は {source} と関連がありません。",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "送信直後に Stripe でオンライン支払い（Stripe payments アプリが必要）"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "送信直後に Stripe でオンライン支払い（Stripe payments アプリが必要）",
+  "Replace details that are already filled in": "入力済みの内容を置き換える",
+  "Anyone who fills in a matching value can change this record.": "一致する値を入力した人は誰でも、このレコードを変更できます。"
 }

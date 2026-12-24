@@ -1,5 +1,6 @@
 import { type RestRecord } from 'src/twenty-client/rest-records';
 import { paymentEffects, type StatusChange } from 'src/utils/payment-effects.util';
+import { updateInChunks } from 'src/utils/update-in-chunks.util';
 
 type Records = {
   getOrFail: (namePlural: string, id: string) => Promise<RestRecord | null>;
@@ -20,29 +21,32 @@ export const applyPaymentStatus = async (records: Records, paymentId: string): P
   const effects = paymentEffects(payment.status);
   const byPayment = `paymentId[eq]:"${paymentId}"`;
   let updated = 0;
+  let failed = 0;
 
-  for (const registration of await records.list('registrations', byPayment)) {
-    if (registration.paymentStatus !== effects.registrationPaymentStatus) {
-      await records.update('registrations', registration.id, { paymentStatus: effects.registrationPaymentStatus });
-      updated += 1;
-    }
-  }
+  // One record that cannot be updated does not stop the others.
+  const setAll = async (namePlural: string, isBehind: (record: RestRecord) => boolean, patch: Record<string, string>) => {
+    const behind = (await records.list(namePlural, byPayment)).filter(isBehind);
+    const result = await updateInChunks(behind, ({ id }) => records.update(namePlural, id, patch));
+
+    updated += result.updated;
+    failed += result.failed;
+  };
 
   const follow = async (namePlural: string, change: StatusChange) => {
-    if (!change) {
-      return;
-    }
-
-    for (const record of await records.list(namePlural, byPayment)) {
-      if (change.from.includes(String(record.status))) {
-        await records.update(namePlural, record.id, { status: change.to });
-        updated += 1;
-      }
+    if (change) {
+      await setAll(namePlural, (record) => change.from.includes(String(record.status)), { status: change.to });
     }
   };
 
+  await setAll('registrations', (record) => record.paymentStatus !== effects.registrationPaymentStatus, {
+    paymentStatus: effects.registrationPaymentStatus,
+  });
   await follow('memberships', effects.membership);
   await follow('orders', effects.order);
+
+  if (failed > 0) {
+    throw new Error(`${failed} records of payment ${paymentId} could not be updated`);
+  }
 
   return { updated };
 };

@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} kopieres fra valget",
   "{column} points at {record}": "{column} peker på {record}",
   "{line} has no relation to {source}.": "{line} har ingen relasjon til {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Betal på nett med Stripe rett etter innsending (krever appen Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Betal på nett med Stripe rett etter innsending (krever appen Stripe payments)",
+  "Replace details that are already filled in": "Erstatt opplysninger som allerede er fylt ut",
+  "Anyone who fills in a matching value can change this record.": "Alle som fyller inn en samsvarende verdi, kan endre denne posten."
 }

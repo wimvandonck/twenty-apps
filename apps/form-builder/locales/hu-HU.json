@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} a választásból másolódik",
   "{column} points at {record}": "{column} erre mutat: {record}",
   "{line} has no relation to {source}.": "{line} nincs kapcsolatban ezzel: {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Fizetés online Stripe-pal közvetlenül a beküldés után (a Stripe payments alkalmazás szükséges)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Fizetés online Stripe-pal közvetlenül a beküldés után (a Stripe payments alkalmazás szükséges)",
+  "Replace details that are already filled in": "A már kitöltött adatok cseréje",
+  "Anyone who fills in a matching value can change this record.": "Bárki módosíthatja ezt a rekordot, aki egyező értéket ad meg."
 }

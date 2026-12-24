@@ -39,7 +39,8 @@ On people and companies, the matching lists appear: registrations, booked regist
 - **A new membership** gets a name (member and type), today as start date, an end date from its type and the type's price as amount, for whatever was left empty. One year ends the day before the same date a year later, a calendar year on 31 December, one month the day before the same date a month later, and a lifetime membership never.
 - **When a payment's status changes**, its registrations get the same payment status (unpaid, paid or refunded). Paid makes pending memberships active and open orders paid; refunded cancels its memberships and refunds its orders. Records already moved on, such as a shipped order, are left alone. The app reads the payment's status at that moment, so a change that arrives late or out of order can't set a paid registration back to unpaid.
 - **A registration, membership or order linked to a payment** takes over that payment's status at once: unpaid while it is open, paid once it is paid.
-- **Every night**, active memberships whose end date has passed become expired. A membership that can't be updated doesn't stop the others; it is counted as failed in the function's result and tried again the next night.
+- **Every night**, active memberships whose end date has passed become expired. A membership that can't be updated doesn't stop the others; it is counted as failed in the function's result and tried again the next night. The same run finishes what the last two days' changes left behind: memberships of a type still without an end date (except lifetime ones), and registrations, memberships and orders that don't show yet that their payment was paid.
+- **When Twenty can't be read or written for a moment**, these automations ask to be run again, so a membership doesn't stay without an end date and a payment status doesn't get lost.
 
 # Optional by design
 
@@ -54,7 +55,7 @@ Organisations differ, so nearly everything is optional. Leave ticket types out f
 
 `scripts/seed-demo-data.mjs` fills a workspace with linked demo data for a Belgian non-profit: 12 people, 10 companies, 10 events with ticket types and registrations, campaigns, one-off and recurring donations, products, orders with order lines, membership types and memberships, payments, and tasks and notes on those records. When the Consents app is installed, it also adds two email types and consents with their history (granted, confirmed, withdrawn and one still pending).
 
-Demo people have an `@example.org` address and demo companies an `.example` domain, so they never mix with real contacts. The clean command removes exactly the records the script creates.
+Demo people have an `@example.org` address and demo companies an `.example` domain, so they never mix with real contacts. The script keeps the ids of what it creates in `.demo-data.json`, per workspace, and the clean command permanently deletes exactly those records, together with what hangs on them, such as registrations for a demo event. It never goes by name, so a real product or campaign with the same name is safe. Run both commands from this folder on the same computer; without the list nothing is deleted. Demo data added before this file existed has to be deleted in Twenty.
 
 ```bash
 TWENTY_API_URL=https://your-workspace.twenty.com TWENTY_API_KEY=your-api-key yarn seed:demo

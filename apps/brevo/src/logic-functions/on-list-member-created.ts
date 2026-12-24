@@ -10,7 +10,7 @@ const handler = async (event: DatabaseEventPayload<ObjectRecordCreateEvent<Membe
   const { listId, personId } = event.properties.after ?? {};
 
   return listId && personId
-    ? withBrevo((twenty, brevo) => syncMembership(twenty, brevo, listId, personId, true))
+    ? withBrevo((twenty, brevo) => syncMembership(twenty, brevo, listId, personId))
     : { synced: false };
 };
 

@@ -1,8 +1,8 @@
 import { CURRENCY_CODES } from 'src/constants/currency-codes';
+import { MAX_TEXT_LENGTH } from 'src/constants/max-text-length';
 import { type FormField } from 'src/types/form-field';
 import { type PublicFormMessages } from 'src/types/public-form-messages';
 
-const MAX_TEXT_LENGTH = 5000;
 const EMAIL = /^[^\s@"]+@[^\s@"]+\.[^\s@"]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // Whole numbers stay exact up to here; an amount is stored in millionths.

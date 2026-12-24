@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} se kopíruje z volby",
   "{column} points at {record}": "{column} odkazuje na {record}",
   "{line} has no relation to {source}.": "{line} nemá vztah k {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Zaplatit online přes Stripe hned po odeslání (vyžaduje aplikaci Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Zaplatit online přes Stripe hned po odeslání (vyžaduje aplikaci Stripe payments)",
+  "Replace details that are already filled in": "Nahradit údaje, které jsou již vyplněné",
+  "Anyone who fills in a matching value can change this record.": "Kdokoli zadá odpovídající hodnotu, může tento záznam změnit."
 }

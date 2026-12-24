@@ -26,7 +26,9 @@
     "misconfigured": "This form is misconfigured.",
     "total": "Total",
     "free": "Free",
-    "tooMany": "You can choose at most {max} items at once"
+    "tooMany": "You can choose at most {max} items at once",
+    "tooManySubmissions": "This form was sent too often in a short time. Please try again in ten minutes.",
+    "paymentNotStarted": "Your form was received, but the online payment could not be started. Please contact us to pay."
   },
   "af-ZA": {
     "firstName": "Voornaam",
@@ -51,7 +53,9 @@
     "networkError": "Kon nie die bediener bereik nie. Probeer asseblief weer.",
     "unavailableTitle": "Vorm nie beskikbaar nie",
     "unavailableText": "Hierdie vorm bestaan nie of is nie gepubliseer nie.",
-    "misconfigured": "Hierdie vorm is verkeerd opgestel."
+    "misconfigured": "Hierdie vorm is verkeerd opgestel.",
+    "tooManySubmissions": "Hierdie vorm is te dikwels in ’n kort tyd gestuur. Probeer asseblief oor tien minute weer.",
+    "paymentNotStarted": "Ons het jou vorm ontvang, maar die aanlyn betaling kon nie begin nie. Kontak ons asseblief om te betaal."
   },
   "ar-SA": {
     "firstName": "الاسم الأول",
@@ -76,7 +80,9 @@
     "networkError": "تعذّر الوصول إلى الخادم. يُرجى المحاولة مرة أخرى.",
     "unavailableTitle": "النموذج غير متاح",
     "unavailableText": "هذا النموذج غير موجود أو غير منشور.",
-    "misconfigured": "هذا النموذج مُعدّ بشكل غير صحيح."
+    "misconfigured": "هذا النموذج مُعدّ بشكل غير صحيح.",
+    "tooManySubmissions": "تم إرسال هذا النموذج مرات كثيرة خلال وقت قصير. يرجى المحاولة مرة أخرى بعد عشر دقائق.",
+    "paymentNotStarted": "تم استلام النموذج، لكن تعذر بدء الدفع عبر الإنترنت. يرجى التواصل معنا للدفع."
   },
   "ca-ES": {
     "firstName": "Nom",
@@ -101,7 +107,9 @@
     "networkError": "No s’ha pogut contactar amb el servidor. Torna-ho a provar.",
     "unavailableTitle": "Formulari no disponible",
     "unavailableText": "Aquest formulari no existeix o no està publicat.",
-    "misconfigured": "Aquest formulari està mal configurat."
+    "misconfigured": "Aquest formulari està mal configurat.",
+    "tooManySubmissions": "Aquest formulari s’ha enviat massa vegades en poc temps. Torneu-ho a provar d’aquí a deu minuts.",
+    "paymentNotStarted": "Hem rebut el formulari, però no s’ha pogut iniciar el pagament en línia. Contacteu amb nosaltres per pagar."
   },
   "cs-CZ": {
     "firstName": "Jméno",
@@ -126,7 +134,9 @@
     "networkError": "Nepodařilo se spojit se serverem. Zkuste to prosím znovu.",
     "unavailableTitle": "Formulář není k dispozici",
     "unavailableText": "Tento formulář neexistuje nebo není zveřejněn.",
-    "misconfigured": "Tento formulář je chybně nastaven."
+    "misconfigured": "Tento formulář je chybně nastaven.",
+    "tooManySubmissions": "Tento formulář byl během krátké doby odeslán příliš často. Zkuste to prosím znovu za deset minut.",
+    "paymentNotStarted": "Formulář jsme přijali, ale online platbu se nepodařilo zahájit. Kontaktujte nás prosím kvůli platbě."
   },
   "da-DK": {
     "firstName": "Fornavn",
@@ -151,7 +161,9 @@
     "networkError": "Kunne ikke få forbindelse til serveren. Prøv igen.",
     "unavailableTitle": "Formularen er ikke tilgængelig",
     "unavailableText": "Denne formular findes ikke eller er ikke udgivet.",
-    "misconfigured": "Denne formular er konfigureret forkert."
+    "misconfigured": "Denne formular er konfigureret forkert.",
+    "tooManySubmissions": "Denne formular er sendt for mange gange på kort tid. Prøv igen om ti minutter.",
+    "paymentNotStarted": "Vi har modtaget din formular, men onlinebetalingen kunne ikke startes. Kontakt os for at betale."
   },
   "de-DE": {
     "firstName": "Vorname",
@@ -180,7 +192,9 @@
     "misconfigured": "Dieses Formular ist falsch konfiguriert.",
     "total": "Gesamt",
     "free": "Kostenlos",
-    "tooMany": "Sie können höchstens {max} Artikel auf einmal wählen"
+    "tooMany": "Sie können höchstens {max} Artikel auf einmal wählen",
+    "tooManySubmissions": "Dieses Formular wurde in kurzer Zeit zu oft gesendet. Bitte versuchen Sie es in zehn Minuten erneut.",
+    "paymentNotStarted": "Ihr Formular ist eingegangen, aber die Onlinezahlung konnte nicht gestartet werden. Bitte kontaktieren Sie uns, um zu bezahlen."
   },
   "el-GR": {
     "firstName": "Όνομα",
@@ -205,7 +219,9 @@
     "networkError": "Δεν ήταν δυνατή η επικοινωνία με τον διακομιστή. Δοκιμάστε ξανά.",
     "unavailableTitle": "Η φόρμα δεν είναι διαθέσιμη",
     "unavailableText": "Αυτή η φόρμα δεν υπάρχει ή δεν έχει δημοσιευτεί.",
-    "misconfigured": "Αυτή η φόρμα έχει ρυθμιστεί λανθασμένα."
+    "misconfigured": "Αυτή η φόρμα έχει ρυθμιστεί λανθασμένα.",
+    "tooManySubmissions": "Αυτή η φόρμα στάλθηκε πάρα πολλές φορές σε σύντομο διάστημα. Δοκιμάστε ξανά σε δέκα λεπτά.",
+    "paymentNotStarted": "Λάβαμε τη φόρμα σας, αλλά η ηλεκτρονική πληρωμή δεν μπόρεσε να ξεκινήσει. Επικοινωνήστε μαζί μας για να πληρώσετε."
   },
   "es-ES": {
     "firstName": "Nombre",
@@ -233,7 +249,9 @@
     "unavailableText": "Este formulario no existe o no está publicado.",
     "misconfigured": "Este formulario está mal configurado.",
     "total": "Total",
-    "free": "Gratis"
+    "free": "Gratis",
+    "tooManySubmissions": "Este formulario se ha enviado demasiadas veces en poco tiempo. Inténtelo de nuevo en diez minutos.",
+    "paymentNotStarted": "Hemos recibido su formulario, pero no se ha podido iniciar el pago en línea. Póngase en contacto con nosotros para pagar."
   },
   "fa-IR": {
     "firstName": "نام",
@@ -258,7 +276,9 @@
     "networkError": "اتصال به سرور ممکن نشد. لطفاً دوباره تلاش کنید.",
     "unavailableTitle": "فرم در دسترس نیست",
     "unavailableText": "این فرم وجود ندارد یا منتشر نشده است.",
-    "misconfigured": "این فرم نادرست پیکربندی شده است."
+    "misconfigured": "این فرم نادرست پیکربندی شده است.",
+    "tooManySubmissions": "این فرم در مدت کوتاهی بیش از حد ارسال شده است. لطفاً ده دقیقهٔ دیگر دوباره تلاش کنید.",
+    "paymentNotStarted": "فرم شما دریافت شد، اما پرداخت آنلاین آغاز نشد. لطفاً برای پرداخت با ما تماس بگیرید."
   },
   "fi-FI": {
     "firstName": "Etunimi",
@@ -283,7 +303,9 @@
     "networkError": "Palvelimeen ei saatu yhteyttä. Yritä uudelleen.",
     "unavailableTitle": "Lomake ei ole käytettävissä",
     "unavailableText": "Tätä lomaketta ei ole tai sitä ei ole julkaistu.",
-    "misconfigured": "Tämän lomakkeen asetukset ovat virheelliset."
+    "misconfigured": "Tämän lomakkeen asetukset ovat virheelliset.",
+    "tooManySubmissions": "Tämä lomake on lähetetty liian monta kertaa lyhyessä ajassa. Yritä uudelleen kymmenen minuutin kuluttua.",
+    "paymentNotStarted": "Lomakkeesi on vastaanotettu, mutta verkkomaksua ei voitu aloittaa. Ota meihin yhteyttä maksaaksesi."
   },
   "fr-FR": {
     "firstName": "Prénom",
@@ -312,7 +334,9 @@
     "misconfigured": "Ce formulaire est mal configuré.",
     "total": "Total",
     "free": "Gratuit",
-    "tooMany": "Vous pouvez choisir au maximum {max} articles à la fois"
+    "tooMany": "Vous pouvez choisir au maximum {max} articles à la fois",
+    "tooManySubmissions": "Ce formulaire a été envoyé trop souvent en peu de temps. Veuillez réessayer dans dix minutes.",
+    "paymentNotStarted": "Votre formulaire a bien été reçu, mais le paiement en ligne n’a pas pu démarrer. Veuillez nous contacter pour payer."
   },
   "he-IL": {
     "firstName": "שם פרטי",
@@ -337,7 +361,9 @@
     "networkError": "לא ניתן היה להגיע לשרת. נסו שוב.",
     "unavailableTitle": "הטופס אינו זמין",
     "unavailableText": "הטופס הזה אינו קיים או שלא פורסם.",
-    "misconfigured": "הטופס הזה מוגדר באופן שגוי."
+    "misconfigured": "הטופס הזה מוגדר באופן שגוי.",
+    "tooManySubmissions": "הטופס נשלח יותר מדי פעמים בזמן קצר. נסו שוב בעוד עשר דקות.",
+    "paymentNotStarted": "הטופס התקבל, אך לא ניתן היה להתחיל את התשלום המקוון. צרו איתנו קשר כדי לשלם."
   },
   "hu-HU": {
     "firstName": "Keresztnév",
@@ -362,7 +388,9 @@
     "networkError": "A kiszolgáló nem érhető el. Kérjük, próbálja újra.",
     "unavailableTitle": "Az űrlap nem érhető el",
     "unavailableText": "Ez az űrlap nem létezik, vagy nincs közzétéve.",
-    "misconfigured": "Ez az űrlap hibásan van beállítva."
+    "misconfigured": "Ez az űrlap hibásan van beállítva.",
+    "tooManySubmissions": "Ezt az űrlapot rövid idő alatt túl sokszor küldték el. Kérjük, próbálja újra tíz perc múlva.",
+    "paymentNotStarted": "Az űrlapot megkaptuk, de az online fizetést nem sikerült elindítani. Kérjük, lépjen kapcsolatba velünk a fizetéshez."
   },
   "hy-AM": {
     "firstName": "Անուն",
@@ -387,7 +415,9 @@
     "networkError": "Չհաջողվեց կապվել սերվերի հետ։ Խնդրում ենք կրկին փորձել։",
     "unavailableTitle": "Ձևը հասանելի չէ",
     "unavailableText": "Այս ձևը գոյություն չունի կամ հրապարակված չէ։",
-    "misconfigured": "Այս ձևը սխալ է կարգավորված։"
+    "misconfigured": "Այս ձևը սխալ է կարգավորված։",
+    "tooManySubmissions": "Այս ձևը կարճ ժամանակում չափազանց հաճախ է ուղարկվել։ Խնդրում ենք կրկին փորձել տասը րոպեից։",
+    "paymentNotStarted": "Ձեր ձևը ստացվել է, բայց առցանց վճարումը հնարավոր չեղավ սկսել։ Վճարելու համար խնդրում ենք կապվել մեզ հետ։"
   },
   "it-IT": {
     "firstName": "Nome",
@@ -412,7 +442,9 @@
     "networkError": "Impossibile raggiungere il server. Riprova.",
     "unavailableTitle": "Modulo non disponibile",
     "unavailableText": "Questo modulo non esiste o non è pubblicato.",
-    "misconfigured": "Questo modulo non è configurato correttamente."
+    "misconfigured": "Questo modulo non è configurato correttamente.",
+    "tooManySubmissions": "Questo modulo è stato inviato troppe volte in poco tempo. Riprova tra dieci minuti.",
+    "paymentNotStarted": "Il modulo è stato ricevuto, ma non è stato possibile avviare il pagamento online. Contattaci per pagare."
   },
   "ja-JP": {
     "firstName": "名",
@@ -437,7 +469,9 @@
     "networkError": "サーバーに接続できませんでした。もう一度お試しください。",
     "unavailableTitle": "フォームは利用できません",
     "unavailableText": "このフォームは存在しないか、公開されていません。",
-    "misconfigured": "このフォームの設定に誤りがあります。"
+    "misconfigured": "このフォームの設定に誤りがあります。",
+    "tooManySubmissions": "このフォームは短時間に何度も送信されました。10分後にもう一度お試しください。",
+    "paymentNotStarted": "フォームは受け付けましたが、オンライン決済を開始できませんでした。お支払いについてはお問い合わせください。"
   },
   "ko-KR": {
     "firstName": "이름",
@@ -462,7 +496,9 @@
     "networkError": "서버에 연결할 수 없습니다. 다시 시도해 주세요.",
     "unavailableTitle": "양식을 사용할 수 없습니다",
     "unavailableText": "이 양식은 존재하지 않거나 게시되지 않았습니다.",
-    "misconfigured": "이 양식이 잘못 구성되었습니다."
+    "misconfigured": "이 양식이 잘못 구성되었습니다.",
+    "tooManySubmissions": "짧은 시간에 이 양식이 너무 많이 제출되었습니다. 10분 후에 다시 시도해 주세요.",
+    "paymentNotStarted": "양식이 접수되었지만 온라인 결제를 시작할 수 없었습니다. 결제하려면 문의해 주세요."
   },
   "nl-NL": {
     "firstName": "Voornaam",
@@ -491,7 +527,9 @@
     "misconfigured": "Dit formulier is verkeerd ingesteld.",
     "total": "Totaal",
     "free": "Gratis",
-    "tooMany": "Je kunt maximaal {max} items tegelijk kiezen"
+    "tooMany": "Je kunt maximaal {max} items tegelijk kiezen",
+    "tooManySubmissions": "Dit formulier is in korte tijd te vaak verstuurd. Probeer het over tien minuten opnieuw.",
+    "paymentNotStarted": "Je formulier is ontvangen, maar de online betaling kon niet starten. Neem contact met ons op om te betalen."
   },
   "no-NO": {
     "firstName": "Fornavn",
@@ -516,7 +554,9 @@
     "networkError": "Kunne ikke nå serveren. Prøv igjen.",
     "unavailableTitle": "Skjemaet er ikke tilgjengelig",
     "unavailableText": "Dette skjemaet finnes ikke eller er ikke publisert.",
-    "misconfigured": "Dette skjemaet er feil konfigurert."
+    "misconfigured": "Dette skjemaet er feil konfigurert.",
+    "tooManySubmissions": "Dette skjemaet er sendt for mange ganger på kort tid. Prøv igjen om ti minutter.",
+    "paymentNotStarted": "Vi har mottatt skjemaet ditt, men nettbetalingen kunne ikke startes. Kontakt oss for å betale."
   },
   "pl-PL": {
     "firstName": "Imię",
@@ -541,7 +581,9 @@
     "networkError": "Nie udało się połączyć z serwerem. Spróbuj ponownie.",
     "unavailableTitle": "Formularz niedostępny",
     "unavailableText": "Ten formularz nie istnieje lub nie jest opublikowany.",
-    "misconfigured": "Ten formularz jest nieprawidłowo skonfigurowany."
+    "misconfigured": "Ten formularz jest nieprawidłowo skonfigurowany.",
+    "tooManySubmissions": "Ten formularz wysłano zbyt wiele razy w krótkim czasie. Spróbuj ponownie za dziesięć minut.",
+    "paymentNotStarted": "Otrzymaliśmy formularz, ale nie udało się rozpocząć płatności online. Skontaktuj się z nami, aby zapłacić."
   },
   "pt-BR": {
     "firstName": "Nome",
@@ -566,7 +608,9 @@
     "networkError": "Não foi possível acessar o servidor. Tente novamente.",
     "unavailableTitle": "Formulário indisponível",
     "unavailableText": "Este formulário não existe ou não está publicado.",
-    "misconfigured": "Este formulário está configurado incorretamente."
+    "misconfigured": "Este formulário está configurado incorretamente.",
+    "tooManySubmissions": "Este formulário foi enviado muitas vezes em pouco tempo. Tente novamente em dez minutos.",
+    "paymentNotStarted": "Seu formulário foi recebido, mas não foi possível iniciar o pagamento online. Entre em contato conosco para pagar."
   },
   "pt-PT": {
     "firstName": "Nome próprio",
@@ -591,7 +635,9 @@
     "networkError": "Não foi possível contactar o servidor. Tente novamente.",
     "unavailableTitle": "Formulário indisponível",
     "unavailableText": "Este formulário não existe ou não está publicado.",
-    "misconfigured": "Este formulário está mal configurado."
+    "misconfigured": "Este formulário está mal configurado.",
+    "tooManySubmissions": "Este formulário foi enviado demasiadas vezes em pouco tempo. Tente novamente dentro de dez minutos.",
+    "paymentNotStarted": "O seu formulário foi recebido, mas não foi possível iniciar o pagamento online. Contacte-nos para pagar."
   },
   "ro-RO": {
     "firstName": "Prenume",
@@ -616,7 +662,9 @@
     "networkError": "Serverul nu a putut fi contactat. Încercați din nou.",
     "unavailableTitle": "Formular indisponibil",
     "unavailableText": "Acest formular nu există sau nu este publicat.",
-    "misconfigured": "Acest formular este configurat greșit."
+    "misconfigured": "Acest formular este configurat greșit.",
+    "tooManySubmissions": "Acest formular a fost trimis de prea multe ori într-un timp scurt. Încercați din nou peste zece minute.",
+    "paymentNotStarted": "Formularul a fost primit, dar plata online nu a putut fi inițiată. Contactați-ne pentru a plăti."
   },
   "ru-RU": {
     "firstName": "Имя",
@@ -641,7 +689,9 @@
     "networkError": "Не удалось связаться с сервером. Попробуйте ещё раз.",
     "unavailableTitle": "Форма недоступна",
     "unavailableText": "Эта форма не существует или не опубликована.",
-    "misconfigured": "Эта форма настроена неправильно."
+    "misconfigured": "Эта форма настроена неправильно.",
+    "tooManySubmissions": "Эта форма отправлялась слишком часто за короткое время. Повторите попытку через десять минут.",
+    "paymentNotStarted": "Мы получили вашу форму, но не удалось начать онлайн-оплату. Свяжитесь с нами, чтобы оплатить."
   },
   "sr-Cyrl": {
     "firstName": "Име",
@@ -666,7 +716,9 @@
     "networkError": "Сервер није доступан. Покушајте поново.",
     "unavailableTitle": "Образац није доступан",
     "unavailableText": "Овај образац не постоји или није објављен.",
-    "misconfigured": "Овај образац је погрешно подешен."
+    "misconfigured": "Овај образац је погрешно подешен.",
+    "tooManySubmissions": "Овај образац је послат превише пута за кратко време. Покушајте поново за десет минута.",
+    "paymentNotStarted": "Примили смо ваш образац, али онлајн плаћање није могло да се покрене. Контактирајте нас да бисте платили."
   },
   "sr-Latn": {
     "firstName": "Ime",
@@ -691,7 +743,9 @@
     "networkError": "Server nije dostupan. Pokušajte ponovo.",
     "unavailableTitle": "Obrazac nije dostupan",
     "unavailableText": "Ovaj obrazac ne postoji ili nije objavljen.",
-    "misconfigured": "Ovaj obrazac je pogrešno podešen."
+    "misconfigured": "Ovaj obrazac je pogrešno podešen.",
+    "tooManySubmissions": "Ovaj obrazac je poslat previše puta za kratko vreme. Pokušajte ponovo za deset minuta.",
+    "paymentNotStarted": "Primili smo vaš obrazac, ali onlajn plaćanje nije moglo da se pokrene. Kontaktirajte nas da biste platili."
   },
   "sv-SE": {
     "firstName": "Förnamn",
@@ -716,7 +770,9 @@
     "networkError": "Det gick inte att nå servern. Försök igen.",
     "unavailableTitle": "Formuläret är inte tillgängligt",
     "unavailableText": "Det här formuläret finns inte eller är inte publicerat.",
-    "misconfigured": "Det här formuläret är felkonfigurerat."
+    "misconfigured": "Det här formuläret är felkonfigurerat.",
+    "tooManySubmissions": "Det här formuläret har skickats för många gånger på kort tid. Försök igen om tio minuter.",
+    "paymentNotStarted": "Vi har tagit emot ditt formulär, men onlinebetalningen kunde inte startas. Kontakta oss för att betala."
   },
   "tr-TR": {
     "firstName": "Ad",
@@ -741,7 +797,9 @@
     "networkError": "Sunucuya ulaşılamadı. Lütfen tekrar deneyin.",
     "unavailableTitle": "Form kullanılamıyor",
     "unavailableText": "Bu form mevcut değil veya yayınlanmamış.",
-    "misconfigured": "Bu form yanlış yapılandırılmış."
+    "misconfigured": "Bu form yanlış yapılandırılmış.",
+    "tooManySubmissions": "Bu form kısa sürede çok fazla kez gönderildi. Lütfen on dakika sonra tekrar deneyin.",
+    "paymentNotStarted": "Formunuz alındı ancak çevrimiçi ödeme başlatılamadı. Ödeme yapmak için lütfen bizimle iletişime geçin."
   },
   "uk-UA": {
     "firstName": "Ім’я",
@@ -766,7 +824,9 @@
     "networkError": "Не вдалося зв’язатися із сервером. Спробуйте ще раз.",
     "unavailableTitle": "Форма недоступна",
     "unavailableText": "Ця форма не існує або не опублікована.",
-    "misconfigured": "Цю форму налаштовано неправильно."
+    "misconfigured": "Цю форму налаштовано неправильно.",
+    "tooManySubmissions": "Цю форму надсилали занадто часто за короткий час. Спробуйте ще раз через десять хвилин.",
+    "paymentNotStarted": "Ми отримали вашу форму, але не вдалося розпочати онлайн-оплату. Зв’яжіться з нами, щоб оплатити."
   },
   "uz-UZ": {
     "firstName": "Ism",
@@ -791,7 +851,9 @@
     "networkError": "Serverga ulanib bo‘lmadi. Qayta urinib ko‘ring.",
     "unavailableTitle": "Forma mavjud emas",
     "unavailableText": "Bu forma mavjud emas yoki chop etilmagan.",
-    "misconfigured": "Bu forma noto‘g‘ri sozlangan."
+    "misconfigured": "Bu forma noto‘g‘ri sozlangan.",
+    "tooManySubmissions": "Bu shakl qisqa vaqt ichida juda ko‘p yuborildi. Iltimos, o‘n daqiqadan keyin qayta urinib ko‘ring.",
+    "paymentNotStarted": "Shaklingiz qabul qilindi, lekin onlayn to‘lovni boshlab bo‘lmadi. To‘lash uchun biz bilan bog‘laning."
   },
   "vi-VN": {
     "firstName": "Tên",
@@ -816,7 +878,9 @@
     "networkError": "Không thể kết nối với máy chủ. Vui lòng thử lại.",
     "unavailableTitle": "Biểu mẫu không khả dụng",
     "unavailableText": "Biểu mẫu này không tồn tại hoặc chưa được xuất bản.",
-    "misconfigured": "Biểu mẫu này được cấu hình sai."
+    "misconfigured": "Biểu mẫu này được cấu hình sai.",
+    "tooManySubmissions": "Biểu mẫu này đã được gửi quá nhiều lần trong thời gian ngắn. Vui lòng thử lại sau mười phút.",
+    "paymentNotStarted": "Chúng tôi đã nhận được biểu mẫu của bạn, nhưng không thể bắt đầu thanh toán trực tuyến. Vui lòng liên hệ với chúng tôi để thanh toán."
   },
   "zh-CN": {
     "firstName": "名",
@@ -841,7 +905,9 @@
     "networkError": "无法连接服务器，请重试。",
     "unavailableTitle": "表单不可用",
     "unavailableText": "此表单不存在或尚未发布。",
-    "misconfigured": "此表单配置有误。"
+    "misconfigured": "此表单配置有误。",
+    "tooManySubmissions": "此表单在短时间内提交次数过多。请十分钟后重试。",
+    "paymentNotStarted": "您的表单已收到，但无法启动在线支付。请联系我们完成付款。"
   },
   "zh-TW": {
     "firstName": "名字",
@@ -866,6 +932,8 @@
     "networkError": "無法連線到伺服器，請再試一次。",
     "unavailableTitle": "表單無法使用",
     "unavailableText": "此表單不存在或尚未發布。",
-    "misconfigured": "此表單設定有誤。"
+    "misconfigured": "此表單設定有誤。",
+    "tooManySubmissions": "此表單在短時間內提交次數過多。請十分鐘後再試。",
+    "paymentNotStarted": "我們已收到您的表單，但無法啟動線上付款。請與我們聯絡以完成付款。"
   }
 }

@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} 從選擇中複製",
   "{column} points at {record}": "{column} 指向 {record}",
   "{line} has no relation to {source}.": "{line} 與 {source} 沒有關聯。",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "送出後立即透過 Stripe 線上付款（需要 Stripe payments 應用程式）"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "送出後立即透過 Stripe 線上付款（需要 Stripe payments 應用程式）",
+  "Replace details that are already filled in": "取代已填寫的資料",
+  "Anyone who fills in a matching value can change this record.": "任何填入相符值的人都可以變更此記錄。"
 }

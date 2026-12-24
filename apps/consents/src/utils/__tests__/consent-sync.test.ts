@@ -192,6 +192,37 @@ describe('handleStatusEdit', () => {
     expect(tables.consentChanges[1]).toMatchObject({ action: 'WITHDRAWN', source: 'MANUAL' });
   });
 
+  it('keeps the date an import gives, but not one from the future or from an earlier change', async () => {
+    const edited = async (consentRecord: Record<string, unknown>, changes: Array<Record<string, unknown> & { id: string }> = []) => {
+      const { store, tables } = seed();
+
+      tables.consents = [{ id: 'c1', personId: 'ann', emailTypeId: 'news', ...consentRecord }];
+      tables.consentChanges = [...changes];
+      await handleStatusEdit(store, config, 'c1', NOW);
+
+      return { consent: tables.consents[0], change: tables.consentChanges[changes.length] };
+    };
+    const now = new Date(NOW).toISOString();
+    const imported = '2021-05-04T12:00:00.000Z';
+
+    const granted = await edited({ status: 'GRANTED', grantedAt: imported });
+    expect(granted.change.occurredAt).toBe(imported);
+    expect(granted.consent.grantedAt).toBe(imported);
+
+    const withdrawn = await edited({ status: 'WITHDRAWN', withdrawnAt: imported, grantedAt: '2020-01-01T00:00:00.000Z' });
+    expect(withdrawn.change.occurredAt).toBe(imported);
+
+    expect((await edited({ status: 'GRANTED', grantedAt: '2031-01-01T00:00:00.000Z' })).change.occurredAt).toBe(now);
+    expect((await edited({ status: 'GRANTED' })).change.occurredAt).toBe(now);
+
+    const again = await edited({ status: 'WITHDRAWN', withdrawnAt: imported }, [
+      { id: 'ch1', consentId: 'c1', action: 'WITHDRAWN', occurredAt: imported },
+      { id: 'ch2', consentId: 'c1', action: 'GRANTED', occurredAt: '2023-01-01T00:00:00.000Z' },
+    ]);
+    expect(again.change.occurredAt).toBe(now);
+    expect(again.consent.withdrawnAt).toBe(now);
+  });
+
   it('ignores the app’s own updates', async () => {
     const { store, tables } = seed();
 

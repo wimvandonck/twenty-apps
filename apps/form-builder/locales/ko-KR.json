@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column}은(는) 선택에서 복사됩니다",
   "{column} points at {record}": "{column}은(는) {record}을(를) 가리킵니다",
   "{line} has no relation to {source}.": "{line}은(는) {source}와(과) 관계가 없습니다.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "보낸 직후 Stripe로 온라인 결제(Stripe payments 앱 필요)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "보낸 직후 Stripe로 온라인 결제(Stripe payments 앱 필요)",
+  "Replace details that are already filled in": "이미 입력된 정보 바꾸기",
+  "Anyone who fills in a matching value can change this record.": "일치하는 값을 입력하는 사람은 누구나 이 레코드를 변경할 수 있습니다."
 }

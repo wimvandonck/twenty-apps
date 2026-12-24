@@ -6,6 +6,10 @@ All notable changes to this application are documented in this file.
 
 - A payment status change that arrives late or out of order no longer sets a paid registration back to unpaid
 - The nightly expiry updates memberships ten at a time, and one that fails no longer stops the rest
+- `yarn seed:demo:clean` deletes only the records the script created, by their id. It used to go by name, which would have permanently deleted real records called the same. Demo data added with an older version has to be deleted in Twenty
+- A membership whose type can't be read at that moment is tried again, instead of staying without an end date and never expiring
+- A record that can't be updated no longer keeps the other records of its payment from following the payment status, and the update is tried again
+- The nightly run finishes memberships and paid payments of the last two days that were left behind
 
 ## 0.2.0
 

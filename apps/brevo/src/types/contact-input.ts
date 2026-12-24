@@ -2,6 +2,7 @@ export type ContactInput = {
   email: string;
   firstName: string;
   lastName: string;
+  preferencesUrl: string | null;
   // Consent attribute -> whether the person has consent.
   consents: Record<string, boolean>;
   listIds: number[];

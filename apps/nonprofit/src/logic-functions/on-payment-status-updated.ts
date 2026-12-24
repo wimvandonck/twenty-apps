@@ -2,6 +2,7 @@ import { defineLogicFunction, type DatabaseEventPayload, type ObjectRecordUpdate
 
 import { restRecords } from 'src/twenty-client/rest-records';
 import { applyPaymentStatus } from 'src/utils/apply-payment-status.util';
+import { retrying } from 'src/utils/retrying.util';
 
 // A payment's status flows to what it pays for: registrations keep a copy,
 // memberships become active and orders paid. The event only says that the
@@ -13,7 +14,7 @@ const handler = async (event: DatabaseEventPayload<ObjectRecordUpdateEvent<{ sta
     return { updated: 0 };
   }
 
-  return applyPaymentStatus(restRecords(), event.recordId);
+  return retrying(() => applyPaymentStatus(restRecords(), event.recordId));
 };
 
 export default defineLogicFunction({

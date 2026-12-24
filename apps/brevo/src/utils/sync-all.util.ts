@@ -1,54 +1,98 @@
 import { type BrevoDeps, type TwentyDeps } from 'src/types/brevo-deps';
+import { BrevoError } from 'src/utils/brevo-error.util';
 import { ensureBrevoList } from 'src/utils/ensure-brevo-list.util';
+import { isRateLimited } from 'src/utils/is-transient-error.util';
+import { planNightlySync } from 'src/utils/plan-nightly-sync.util';
+import { releaseAddress } from 'src/utils/release-address.util';
 import { syncPerson } from 'src/utils/sync-person.util';
 
-// Brevo's rate limit: the rest waits for the next run.
-const isRateLimited = (error: unknown) => error instanceof Error && error.message.includes('(429)');
+// The function may run for 900 seconds; no person is started after this.
+const BUDGET_MS = 780_000;
+const DEFAULT_WAIT_SECONDS = 30;
+// Brevo's hourly limit is not worth waiting for: the rest is for the next night.
+const MAX_WAIT_SECONDS = 120;
+const MAX_ATTEMPTS = 4;
 
-// Puts every member of every synced list in Brevo, with their consents.
-// Safe to repeat; catches up on anything a trigger missed. Someone on
-// several lists is written once, with all of them. A list that cannot be
-// prepared, a person Twenty cannot give and a contact Brevo refuses are
-// counted and skipped.
-export const syncAll = async (twenty: TwentyDeps, brevo: BrevoDeps) => {
-  let contacts = 0;
-  let failed = 0;
+const waitSeconds = (error: unknown) =>
+  (error instanceof BrevoError ? error.retryAfterSeconds : null) ?? DEFAULT_WAIT_SECONDS;
+
+// Compares every contact in Brevo with Twenty and corrects the differences,
+// to catch up on anything a trigger missed: people to add, consents to write,
+// and people who left, withdrew, changed address or were deleted. Each person
+// is read again before writing. Safe to repeat; a list or a person that fails
+// is counted and skipped.
+export const syncAll = async (
+  twenty: TwentyDeps,
+  brevo: BrevoDeps,
+  {
+    clock = Date.now,
+    sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+    budgetMs = BUDGET_MS,
+  }: { clock?: () => number; sleep?: (ms: number) => Promise<void>; budgetMs?: number } = {},
+) => {
+  const startedAt = clock();
+  const contacts = await brevo.getContacts();
+  const listIdsByPerson = new Map<string, string[]>();
   let failedLists = 0;
-  const lists = await twenty.getSyncedLists();
-  const brevoListIdsByPerson = new Map<string, number[]>();
-  const result = () => ({ lists: lists.length, contacts, failed, failedLists });
 
-  for (const list of lists) {
+  for (const list of await twenty.getLists()) {
+    if (!list.isSynced) {
+      continue;
+    }
+
     try {
-      const brevoListId = await ensureBrevoList(twenty, brevo, list);
+      await ensureBrevoList(twenty, brevo, list);
 
       for (const personId of await twenty.getMemberPersonIds(list.id)) {
-        brevoListIdsByPerson.set(personId, [...(brevoListIdsByPerson.get(personId) ?? []), brevoListId]);
+        listIdsByPerson.set(personId, [...(listIdsByPerson.get(personId) ?? []), list.id]);
       }
     } catch (error) {
       failedLists += 1;
       console.error(`Brevo sync failed for list ${list.id}`, error);
+    }
+  }
 
-      if (isRateLimited(error)) {
-        return result();
+  const lists = await twenty.getLists();
+  const steps = planNightlySync({
+    contacts,
+    lists,
+    people: await twenty.getPeople(),
+    consentsByPerson: await twenty.getConsentsByPerson(),
+    listIdsByPerson,
+    emailTypeNames: await twenty.getEmailTypeNames(),
+  });
+  const result = { lists: lists.filter(({ isSynced }) => isSynced).length, updated: 0, failed: 0, failedLists, postponed: 0 };
+
+  for (const [index, step] of steps.entries()) {
+    for (let attempt = 1; ; attempt += 1) {
+      if (clock() - startedAt >= budgetMs) {
+        return { ...result, postponed: steps.length - index };
+      }
+
+      try {
+        await (step.kind === 'person'
+          ? syncPerson(twenty, brevo, step.personId)
+          : releaseAddress(twenty, brevo, step.email));
+        result.updated += 1;
+        break;
+      } catch (error) {
+        if (isRateLimited(error)) {
+          if (waitSeconds(error) > MAX_WAIT_SECONDS) {
+            return { ...result, postponed: steps.length - index };
+          }
+
+          if (attempt < MAX_ATTEMPTS) {
+            await sleep(waitSeconds(error) * 1000);
+            continue;
+          }
+        }
+
+        result.failed += 1;
+        console.error(`Brevo sync failed for ${step.kind === 'person' ? `person ${step.personId}` : 'a former address'}`, error);
+        break;
       }
     }
   }
 
-  for (const [personId, brevoListIds] of brevoListIdsByPerson) {
-    try {
-      const { synced } = await syncPerson(twenty, brevo, personId, brevoListIds);
-
-      contacts += synced ? 1 : 0;
-    } catch (error) {
-      failed += 1;
-      console.error(`Brevo sync failed for person ${personId}`, error);
-
-      if (isRateLimited(error)) {
-        return result();
-      }
-    }
-  }
-
-  return result();
+  return result;
 };

@@ -25,6 +25,8 @@ export type PublicFormMessages = {
   unavailableText: string;
   misconfigured: string;
   tooMany: string;
+  tooManySubmissions: string;
+  paymentNotStarted: string;
   total: string;
   free: string;
 };

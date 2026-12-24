@@ -2,6 +2,7 @@ import { RestApiClient } from 'twenty-client-sdk/rest';
 
 import { type GroupRequest, type SegmentDeps } from 'src/types/segment-deps';
 import { isDuplicateError } from 'src/utils/is-duplicate-error.util';
+import { isRateLimited } from 'src/utils/is-rate-limited.util';
 
 type GraphqlResponse<T> = { data?: T; errors?: { message: string }[] };
 type Page<T> = { edges: { node: T }[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
@@ -19,10 +20,32 @@ export type SegmentRecord = {
 
 const PAGE_SIZE = 200;
 const GROUP_LIMIT = 20_000;
+const RATE_LIMIT_PAUSE_MS = 10_000;
+
+// Without stopWaitingAt, a request refused by the rate limit fails at once.
+export type Patience = { stopWaitingAt?: number; clock?: () => number; sleep?: (ms: number) => Promise<unknown> };
 
 // Everything the app reads from and writes to Twenty.
-export const createTwentyApi = (client: RestApiClient = new RestApiClient()) => {
-  const graphql = async <T>(query: string, variables: Record<string, unknown> = {}): Promise<T> => {
+export const createTwentyApi = (
+  client: RestApiClient = new RestApiClient(),
+  { stopWaitingAt = 0, clock = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: Patience = {},
+) => {
+  // Twenty allows about 100 requests a minute per workspace.
+  const patiently = async <T>(request: () => Promise<T>): Promise<T> => {
+    for (;;) {
+      try {
+        return await request();
+      } catch (error) {
+        if (!isRateLimited(error) || clock() + RATE_LIMIT_PAUSE_MS > stopWaitingAt) {
+          throw error;
+        }
+
+        await sleep(RATE_LIMIT_PAUSE_MS);
+      }
+    }
+  };
+
+  const sendGraphql = async <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
     const response = await client.post<GraphqlResponse<T>>('/graphql', { query, variables });
 
     if (response.errors?.length) {
@@ -35,23 +58,25 @@ export const createTwentyApi = (client: RestApiClient = new RestApiClient()) => 
 
     return response.data;
   };
+  const graphql = <T>(query: string, variables: Record<string, unknown> = {}): Promise<T> =>
+    patiently(() => sendGraphql<T>(query, variables));
 
   // Filters are typed per object, such as DonationFilterInput for the
   // donations queries. The object's singular name gives the type.
   let singularByPlural: Promise<Map<string, string>> | undefined;
   const filterTypeOf = async (queryName: string): Promise<string> => {
-    singularByPlural ??= client
-      .post<GraphqlResponse<{ objects: { edges: { node: { nameSingular: string; namePlural: string } }[] } }>>(
+    singularByPlural ??= patiently(() =>
+      client.post<GraphqlResponse<{ objects: { edges: { node: { nameSingular: string; namePlural: string } }[] } }>>(
         '/metadata',
         { query: '{ objects(paging: { first: 1000 }) { edges { node { nameSingular namePlural } } } }' },
-      )
-      .then((response) => {
-        if (!response.data) {
-          throw new Error(response.errors?.map((error) => error.message).join('; ') ?? 'Twenty returned no objects');
-        }
+      ),
+    ).then((response) => {
+      if (!response.data) {
+        throw new Error(response.errors?.map((error) => error.message).join('; ') ?? 'Twenty returned no objects');
+      }
 
-        return new Map(response.data.objects.edges.map(({ node }) => [node.namePlural, node.nameSingular]));
-      });
+      return new Map(response.data.objects.edges.map(({ node }) => [node.namePlural, node.nameSingular]));
+    });
 
     const plural = queryName.replace(/GroupBy$/, '');
     const singular = (await singularByPlural).get(plural);
@@ -156,8 +181,11 @@ export const createTwentyApi = (client: RestApiClient = new RestApiClient()) => 
 
       return data.segment;
     },
-    fetchDynamicSegments: (): Promise<{ id: string; lastCalculatedAt: string | null }[]> =>
-      fetchAll('segments', 'id lastCalculatedAt', { mode: { eq: 'DYNAMIC' } }),
+    // Every dynamic segment, and the static ones that did not finish yet.
+    fetchSegmentsToCalculate: (): Promise<{ id: string; lastCalculatedAt: string | null }[]> =>
+      fetchAll('segments', 'id lastCalculatedAt', {
+        or: [{ mode: { eq: 'DYNAMIC' } }, { and: [{ mode: { eq: 'STATIC' } }, { lastCalculatedAt: { is: 'NULL' } }] }],
+      }),
     // Everyone who matched the other dynamic segments that fill this list.
     fetchSiblingMatchedPersonIds: async (listId: string, segmentId: string): Promise<Set<string>> => {
       const siblings = await fetchAll<{ matchedPersonIds: unknown }>('segments', 'matchedPersonIds', {
@@ -172,9 +200,15 @@ export const createTwentyApi = (client: RestApiClient = new RestApiClient()) => 
         ),
       );
     },
+    // All of them or none: one person who cannot be added refuses the batch.
+    addListMembers: async (listId: string, personIds: string[]) => {
+      await patiently(() =>
+        client.post('/rest/batch/messageListMembers', personIds.map((personId) => ({ listId, personId }))),
+      );
+    },
     addListMember: async (listId: string, personId: string) => {
       try {
-        await client.post('/rest/messageListMembers', { listId, personId });
+        await patiently(() => client.post('/rest/messageListMembers', { listId, personId }));
       } catch (error) {
         // Another run added the person in the meantime.
         if (!isDuplicateError(error)) {
@@ -183,7 +217,8 @@ export const createTwentyApi = (client: RestApiClient = new RestApiClient()) => 
       }
     },
     removeListMember: async (memberId: string) => {
-      await client.delete(`/rest/messageListMembers/${memberId}`);
+      // Without soft_delete Twenty destroys the record, which the app's role does not allow.
+      await patiently(() => client.delete(`/rest/messageListMembers/${memberId}`, { query: { soft_delete: true } }));
     },
     // The Consents app adds a required email type to lists. Without that app
     // the field does not exist and no consent is required.
@@ -213,7 +248,7 @@ export const createTwentyApi = (client: RestApiClient = new RestApiClient()) => 
         ).map((consent) => consent.personId),
       ),
     updateSegment: async (id: string, data: Record<string, unknown>) => {
-      await client.patch(`/rest/segments/${id}`, data);
+      await patiently(() => client.patch(`/rest/segments/${id}`, data));
     },
   };
 };

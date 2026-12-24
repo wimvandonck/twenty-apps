@@ -20,11 +20,15 @@ const attemptAll = async (steps: Array<() => Promise<unknown>>) => {
 // Leaving the lists does not wait for the consents: when one fails the other
 // still happens, and the failure is reported so Brevo sends the event again.
 export const handleUnsubscribe = async (twenty: TwentyDeps, unsubscribe: Unsubscribe) => {
-  const personId = await twenty.findPersonIdByEmail(unsubscribe.email);
+  const people = await twenty.findPersonIdsByEmail(unsubscribe.email);
 
-  if (!personId) {
+  // Several people can share an address. An unsubscribe must never withdraw
+  // someone else's consents, so then nothing changes.
+  if (people.length !== 1) {
     return { handled: false };
   }
+
+  const [personId] = people;
 
   await attemptAll([
     () => twenty.withdrawAllConsents(personId),

@@ -6,7 +6,7 @@ All notable changes to this application are documented in this file.
 
 - Initial application scaffolded with `twenty app init`
 - Forms and the form builder grouped in a Forms folder in the sidebar
-- Choices can no longer offer people, payments, memberships, consents or workspace members; a form saved with such choices is unavailable until they are removed
+- Choices can no longer offer people, payments, memberships, consents or workspace members; such choices in a saved form are left out, and the rest of the form keeps working
 - A failed submission no longer leaves a matched record updated
 - A default can be chosen for a relation field, so a required one can be hidden
 - The total on the form includes the amount fields that count
@@ -16,3 +16,10 @@ All notable changes to this application are documented in this file.
 - Dates that don't exist, numbers too large to store and links that are not web addresses are refused with a message per field
 - An unticked box that isn't required is written as false
 - The bot trap has a name browsers don't fill in, and the submitted language is only kept when the form exists in it
+- A submission that matches an existing record only fills its empty fields, so nobody can overwrite a known person's details by typing their email address. **Replace details that are already filled in** brings back the old behavior per record, with a warning
+- At most 20 submissions per visitor and 200 per form are accepted in 10 minutes
+- When a list starts or stops requiring an email type, saved forms follow at once
+- When the online payment can't be started, the visitor is told that the submission is saved but not paid
+- Coming back to the form with the browser's back button makes the send button work again
+- The total is also shown on a form with only amount fields
+- Text fields accept at most 5000 characters

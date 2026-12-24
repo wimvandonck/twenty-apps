@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "يُنسخ {column} من الخيار",
   "{column} points at {record}": "يشير {column} إلى {record}",
   "{line} has no relation to {source}.": "لا توجد علاقة بين {line} و{source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "ادفع عبر الإنترنت باستخدام Stripe مباشرة بعد الإرسال (يتطلب تطبيق Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "ادفع عبر الإنترنت باستخدام Stripe مباشرة بعد الإرسال (يتطلب تطبيق Stripe payments)",
+  "Replace details that are already filled in": "استبدال البيانات المعبأة مسبقًا",
+  "Anyone who fills in a matching value can change this record.": "يمكن لأي شخص يُدخل قيمة مطابقة تغيير هذا السجل."
 }

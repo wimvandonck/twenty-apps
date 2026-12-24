@@ -64,12 +64,40 @@ describe('createTwentyDeps', () => {
     });
 
     const expected = [
-      { emailTypeName: 'Nieuwsbrief', isGranted: true },
-      { emailTypeName: 'Acties', isGranted: false },
+      { emailTypeId: 'news', emailTypeName: 'Nieuwsbrief', isGranted: true },
+      { emailTypeId: 'actions', emailTypeName: 'Acties', isGranted: false },
     ];
 
     expect(await deps.getConsents('ann')).toEqual(expected);
     expect(await deps.getConsents('bob')).toEqual(expected);
     expect(get.mock.calls.filter(([path]) => path.startsWith('/rest/emailTypes'))).toHaveLength(1);
+  });
+
+  it('removes a membership without asking Twenty to destroy it, which the role does not allow', async () => {
+    const fetchMock = vi.fn(async (_url: string, init: { method: string }) =>
+      new Response(JSON.stringify(init.method === 'GET' ? { data: { messageListMembers: [{ id: 'm1' }] } } : { data: {} })),
+    );
+    const { RestApiClient } = await import('twenty-client-sdk/rest');
+    const rest = new RestApiClient({ baseUrl: 'https://crm.test', token: 't', fetch: fetchMock as never });
+
+    await createTwentyDeps(rest).removeMembership('climate', 'ann');
+
+    const deletes = fetchMock.mock.calls.filter(([, init]) => init.method === 'DELETE').map(([url]) => url);
+
+    expect(deletes).toEqual(['https://crm.test/rest/messageListMembers/m1?soft_delete=true']);
+  });
+
+  it('reads the lists again after one got its Brevo list', async () => {
+    const get = vi.fn(async () => ({ data: { messageLists: [{ id: 'climate', syncWithBrevo: true, requiredEmailTypeId: 'news' }] } }));
+    const deps = createTwentyDeps({ get, patch: vi.fn() } as unknown as RestApiClient);
+
+    expect(await deps.getLists()).toEqual([
+      { id: 'climate', name: '', isSynced: true, brevoListId: null, requiredEmailTypeId: 'news' },
+    ]);
+    await deps.getLists();
+    expect(get).toHaveBeenCalledTimes(1);
+    await deps.setBrevoListId('climate', 5);
+    await deps.getLists();
+    expect(get).toHaveBeenCalledTimes(2);
   });
 });

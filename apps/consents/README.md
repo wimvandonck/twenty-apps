@@ -51,7 +51,7 @@ POST /s/consents/changes
 
 `action` is `REQUESTED` (needs confirmation), `CONFIRMED`, `GRANTED` (counts at once) or `WITHDRAWN`. `ipAddress` and `userAgent` are the visitor's, for a caller that relays a public request. The answer lists the resulting status per email type and whether the confirmation mail went out. When Twenty cannot be read for a moment the route answers 503; send the call again.
 
-Someone who already gave consent and fills in a form again keeps their consent and gets no new mail, however often the form is sent. Changes can also be added by hand or imported as consent change records; the consent follows them. A consent created by hand or by an import with a status gets a manual change as proof.
+Someone who already gave consent and fills in a form again keeps their consent and gets no new mail, however often the form is sent. Changes can also be added by hand or imported as consent change records; the consent follows them. A consent created by hand or by an import with a status gets a manual change as proof, dated by its **Granted at** or **Withdrawn at** when that is filled in and not in the future.
 
 # Double opt-in
 
