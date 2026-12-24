@@ -21,6 +21,8 @@ Each change stores when it happened, its source (form, preferences page, manual,
 
 The status of a consent is always the status its changes lead to. When someone changes the status in Twenty to granted or withdrawn, the app logs a manual change. A status set to pending by hand is put back, since nothing proves it.
 
+> **Don't delete a change to undo a consent.** The app does not follow a deleted change, so the consent stays granted. Set the consent to **Withdrawn** instead.
+
 When many consents change at once, by a bulk edit or an import, Twenty may not run the app for each of them right away. Every hour the app goes over the consents and changes that are new and corrects the ones that are behind. A withdrawal always wins there. After a large bulk withdrawal, wait until the consents show their withdrawal date before you send a mail.
 
 Someone can have several consents for one email type, for example after merging two people. They count as withdrawn as soon as one of them is. A choice on the preferences page, a confirmation or an unsubscribe goes on all of them. When you change the status by hand, change each of them.
