@@ -32,7 +32,7 @@ export const ListsSection = ({ lists, records, availableLists, onChange }: Lists
     onChange(lists.map((list) => (list.key === key ? { ...list, ...changes } : list)));
 
   const add = () => {
-    const [first] = availableLists ?? [];
+    const first = availableLists?.find(({ id }) => !lists.some(({ listId }) => listId === id)) ?? availableLists?.[0];
     let index = 1;
 
     while (lists.some(({ key }) => key === `list${index}`)) {

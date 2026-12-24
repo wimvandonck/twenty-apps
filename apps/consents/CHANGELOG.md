@@ -29,6 +29,7 @@ All notable changes to this application are documented in this file.
 - The preferences page shows an email type that is no longer active to people who gave consent for it
 - After a large import nobody is taken off a list while the app is still working through the consents, and someone who waited for a consent joins the list even when Twenty was busy at that moment
 - Saving the preferences page no longer fails when the app changes the same list membership at that moment
+- A consent change that is corrected by hand is also followed when Twenty was too busy to tell the app
 
 ## 0.1.0
 

@@ -29,7 +29,7 @@ Someone can have several consents for one email type, for example after merging 
 
 Twenty's own campaigns go to every member of a list and do not look at consent. So the app keeps the members of a list with a **Required email type** to people with a granted consent for it:
 
-- Someone who withdraws, or whose consent is deleted, leaves those lists. They don't come back by consenting again: they choose their topics again on the preferences page or in a form.
+- Someone who withdraws, or whose consent is deleted, leaves those lists. They don't come back by consenting again: they choose their topics again on the preferences page or in a form. One exception: when a consent was deleted while Twenty was too busy to tell the app, someone who joined less than 30 days ago can come back with a new consent.
 - Someone who joins without consent, through a form, by hand or by an import, is taken off again. When they give or confirm their consent within 30 days, the app puts them on the list.
 - Every hour the app goes over all these lists and takes off whoever is left without consent. While it is still working through a large import of consents, it waits with that.
 

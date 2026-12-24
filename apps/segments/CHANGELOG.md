@@ -26,6 +26,7 @@ All notable changes to this application are documented in this file.
 - People in the trash no longer count through the donations or list memberships they left behind
 - The editor offers every list, not only the first 200
 - A percent sign, underscore or backslash in a text condition is taken as itself, and an own number field accepts a decimal comma
+- A condition on an own number field with something that is not a number can't be saved, and a condition with an empty filter is refused instead of matching everyone
 
 ## 0.1.0
 

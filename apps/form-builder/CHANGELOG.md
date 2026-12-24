@@ -39,6 +39,7 @@ All notable changes to this application are documented in this file.
 - The builder opens a form from its record page also when there are more than 200 newer ones
 - A payment page that doesn't open in time shows that the submission is saved but not paid
 - A company is recognized by its domain, also when the address is typed with www. or with a page behind it
-- Two different people with the same email address in one submission get a message; before, the second one was lost
+- Two different people with the same email address in one submission get a message, also when the form updates existing people; before, one of the two was lost
 - A list that was deleted in Twenty disappears from the form
 - The Consents app gets a limited time to answer, so a submission that fails can always be undone
+- A form that holds the same list twice adds the person once instead of failing

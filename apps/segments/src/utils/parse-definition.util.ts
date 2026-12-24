@@ -54,7 +54,8 @@ const checkCondition = (condition: unknown, path: string): Condition => {
       return condition as Condition;
     }
     case 'property':
-      if (!isObject(condition.filter)) {
+      // An empty filter would match everyone.
+      if (!isObject(condition.filter) || Object.keys(condition.filter).length === 0) {
         throw new Error(`${path}: a property condition needs a filter`);
       }
 

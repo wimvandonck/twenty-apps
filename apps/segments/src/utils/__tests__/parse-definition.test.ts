@@ -14,6 +14,7 @@ describe('parseDefinition', () => {
   it('explains what is missing', () => {
     expect(() => parseDefinition(null)).toThrow('Add a definition');
     expect(() => parseDefinition({ match: 'ALL', conditions: [] })).toThrow('at least one condition');
+    expect(() => parseDefinition({ match: 'ALL', conditions: [{ type: 'property', filter: {} }] })).toThrow('needs a filter');
     expect(() => parseDefinition({ match: 'ALL', conditions: [{ type: 'related', object: 'donations' }] })).toThrow(
       'Condition 1',
     );

@@ -119,6 +119,36 @@ describe('two people in one form with the same email address', () => {
     expect(api.remove).toHaveBeenCalledWith('people', 'people-1');
   });
 
+  it('are refused too when the record looks for an existing person by email', async () => {
+    for (const overwrite of [false, true]) {
+      const known = { ...child, mode: 'UPSERT' as const, matchFieldName: 'emails', overwrite };
+      const values = { ...VALUES, child: { name: { firstName: 'Ben', lastName: 'Evil' }, emails: 'ada@example.com' } };
+      let people = 0;
+      const api = createApi({
+        findIdByFilter: vi.fn(async () => (people > 0 ? 'people-1' : null)),
+        create: vi.fn(async (name: string) => {
+          people += name === 'people' ? 1 : 0;
+
+          return `${name}-1`;
+        }),
+      });
+
+      expect(
+        await silently(() => processSubmission({ ...definition, records: [...ALWAYS_CREATE.records, known] }, values, api, MESSAGES)),
+      ).toMatchObject({ ok: false, status: 422, errors: [expect.stringContaining('someone else in this form')] });
+      expect(api.update).not.toHaveBeenCalled();
+    }
+  });
+
+  it('join a list once when the form holds it twice', async () => {
+    const lists = [NEWSLETTER, { ...NEWSLETTER, key: 'again' }];
+    const create = vi.fn(async (name: string) => `${name}-1`);
+    const api = createApi({ create });
+
+    await processSubmission({ ...ALWAYS_CREATE, lists }, VALUES, api, MESSAGES, { [NEWSLETTER.key]: true, again: true });
+    expect(create.mock.calls.filter(([name]) => name === 'messageListMembers')).toHaveLength(1);
+  });
+
   it('are one person when the answers are the same', async () => {
     expect(await processSubmission(definition, { ...VALUES, child: VALUES.person }, createOnce(), MESSAGES)).toEqual({ ok: true });
   });

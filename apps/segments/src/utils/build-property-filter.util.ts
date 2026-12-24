@@ -1,4 +1,5 @@
 import { type PropertyOperator } from 'src/types/segment-definition';
+import { toNumber } from 'src/utils/to-number.util';
 
 // The part of a composite field that holds the value people search on.
 const SUBFIELDS: Record<string, string> = {
@@ -36,7 +37,8 @@ const dayAfter = (value: string): string | null => {
 
 export const needsValue = (operator: PropertyOperator) => operator !== 'IS_EMPTY' && operator !== 'IS_NOT_EMPTY';
 
-// Builds Twenty's GraphQL filter for one condition on a person's own field.
+// Builds Twenty's GraphQL filter for one condition on a person's own field. The
+// filter is empty when the value is not a number and the field needs one.
 export const buildPropertyFilter = (
   field: string,
   type: string,
@@ -52,7 +54,9 @@ export const buildPropertyFilter = (
   if (type === 'MULTI_SELECT') return wrap({ containsAny: [value] });
 
   const typed: unknown =
-    type === 'NUMBER' ? Number(value.trim().replace(',', '.')) : type === 'BOOLEAN' ? value === 'true' : value;
+    type === 'NUMBER' ? toNumber(value) : type === 'BOOLEAN' ? value === 'true' : value;
+
+  if (typed === null) return {};
 
   switch (operator) {
     case 'CONTAINS':

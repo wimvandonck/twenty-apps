@@ -36,6 +36,7 @@ const change = (consentId: string, action: string, at: string, createdAt = at): 
   action,
   occurredAt: at,
   createdAt,
+  updatedAt: createdAt,
 });
 const GRANTED_AT = '2027-01-01T00:00:00.000Z';
 const LATER = '2027-01-06T00:00:00.000Z';
@@ -63,6 +64,20 @@ describe('catchUpConsents', () => {
     expect(await catchUpConsents(store, createMemo(), config, NOW, options)).toBe(1);
     expect(tables.consents[0].status).toBe('WITHDRAWN');
     expect(tables.consentChanges).toHaveLength(2);
+  });
+
+  it('follows a change someone corrected to withdrawn after it was handled', async () => {
+    const { store, tables } = createMemoryRecordStore({
+      consents: [consent('c', 'GRANTED', GRANTED_AT)],
+      consentChanges: [change('c', 'GRANTED', GRANTED_AT)],
+    });
+    const memo = createMemo();
+
+    expect(await catchUpConsents(store, memo, config, NOW, options)).toBe(0);
+    Object.assign(tables.consentChanges[0], { action: 'WITHDRAWN', updatedAt: LATER });
+
+    expect(await catchUpConsents(store, memo, config, NOW, options)).toBe(1);
+    expect(tables.consents[0].status).toBe('WITHDRAWN');
   });
 
   it('does not take a request after a withdrawal for a grant', async () => {

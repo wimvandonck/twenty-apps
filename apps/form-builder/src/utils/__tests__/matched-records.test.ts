@@ -81,7 +81,8 @@ describe('a submission that matches a known person', () => {
     const undoApi = writing(() => false);
     const records = [{ ...PERSON_RECORD, overwrite: true }, { ...PERSON_RECORD, key: 'person2', overwrite: true }, COMPANY_RECORD];
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const values = { ...VALUES, person2: { ...VALUES.person, name: { firstName: 'Bob', lastName: 'B' } } };
+    // The same person twice, written differently: other answers would be refused.
+    const values = { ...VALUES, person2: { ...VALUES.person, name: { firstName: 'MALLORY', lastName: 'EVIL' } } };
     const result = await processSubmission({ ...DEFINITION, records }, values, api, MESSAGES, {}, { undoApi });
 
     log.mockRestore();

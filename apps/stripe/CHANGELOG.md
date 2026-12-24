@@ -13,6 +13,7 @@ All notable changes to this application are documented in this file.
 - The thank-you page no longer says a payment went through while a bank payment is still being processed
 - Amounts in three-decimal currencies (BHD, JOD, KWD, OMR, TND) are no longer ten times too small
 - `POST /s/stripe/checkout` takes `"prefillEmail": false`, so a payer's email address isn't shown to someone who may be someone else
+- Opening a checkout closes an older one that is still open, also when the status of the payment was changed by hand
 
 ## 0.1.0
 
