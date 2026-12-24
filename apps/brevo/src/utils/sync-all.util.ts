@@ -60,7 +60,7 @@ export const syncAll = async (
         await twenty.setBrevoListId(list.id, null);
       }
 
-      await ensureBrevoList(twenty, brevo, isGone ? { ...list, brevoListId: null } : list);
+      await ensureBrevoList(twenty, brevo, isGone ? { ...list, brevoListId: null } : list, { reusesEmptyList: true });
 
       for (const personId of await twenty.getMemberPersonIds(list.id)) {
         listIdsByPerson.set(personId, [...(listIdsByPerson.get(personId) ?? []), list.id]);

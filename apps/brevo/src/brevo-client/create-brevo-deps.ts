@@ -63,6 +63,27 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
     }
   };
 
+  const getFolderId = async (): Promise<number> => {
+    if (folderId === null) {
+      const folders = await readAll<{ id: number; name: string }>('/contacts/folders', 'folders');
+      const existing = folders.find((folder) => folder.name === folderName);
+
+      if (existing) {
+        folderId = existing.id;
+      } else {
+        const created = await call('POST', '/contacts/folders', { name: folderName });
+
+        if (!created.ok) {
+          throw fail('creating the folder', created);
+        }
+
+        folderId = created.json.id as number;
+      }
+    }
+
+    return folderId;
+  };
+
   return {
     ensureAttribute: async (name, type) => {
       if (known.has(name)) {
@@ -78,40 +99,22 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
 
       known.add(name);
     },
-    createList: async (name, usedIds) => {
-      if (folderId === null) {
-        const folders = await readAll<{ id: number; name: string }>('/contacts/folders', 'folders');
-        const existing = folders.find((folder) => folder.name === folderName);
-
-        if (existing) {
-          folderId = existing.id;
-        } else {
-          const created = await call('POST', '/contacts/folders', { name: folderName });
-
-          if (!created.ok) {
-            throw fail('creating the folder', created);
-          }
-
-          folderId = created.json.id as number;
-        }
-      }
-
-      if (usedIds) {
-        const lists = await readAll<{ id: number; name: string; uniqueSubscribers?: number }>(`/contacts/folders/${folderId}/lists`, 'lists');
-        const leftBehind = lists.find((entry) => entry.name === name && entry.uniqueSubscribers === 0 && !usedIds.includes(entry.id));
-
-        if (leftBehind) {
-          return leftBehind.id;
-        }
-      }
-
-      const list = await call('POST', '/contacts/lists', { name, folderId });
+    createList: async (name) => {
+      const list = await call('POST', '/contacts/lists', { name, folderId: await getFolderId() });
 
       if (!list.ok) {
         throw fail(`creating list ${name}`, list);
       }
 
       return list.json.id as number;
+    },
+    findEmptyList: async (name, usedIds) => {
+      const lists = await readAll<{ id: number; name: string; uniqueSubscribers?: number }>(
+        `/contacts/folders/${await getFolderId()}/lists`,
+        'lists',
+      );
+
+      return lists.find((entry) => entry.name === name && entry.uniqueSubscribers === 0 && !usedIds.includes(entry.id))?.id ?? null;
     },
     hasList: async (brevoListId) => {
       const result = await call('GET', `/contacts/lists/${brevoListId}`);

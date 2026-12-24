@@ -1,11 +1,14 @@
 import { CONFIRMATION_VALIDITY_MS } from 'src/constants/confirmation-validity';
 import { REST_CONCURRENCY } from 'src/constants/hourly-run';
 import { fetchPersonConsents } from 'src/twenty-client/fetch-person-consents';
-import { setListMembership } from 'src/twenty-client/set-list-membership';
+import { removeMember, setListMembership } from 'src/twenty-client/set-list-membership';
+import { type ConsentAction } from 'src/types/consent-action';
 import { type ConsentStatus } from 'src/types/consent-status';
 import { type Memo } from 'src/types/memo';
-import { type RecordStore } from 'src/types/record-store';
+import { type RecordStore, type StoredRecord } from 'src/types/record-store';
+import { compareChanges } from 'src/utils/change-time.util';
 import { combineStatuses } from 'src/utils/combine-statuses.util';
+import { deriveStatus } from 'src/utils/derive-status.util';
 import { isTransientError } from 'src/utils/is-transient-error.util';
 import { mapWithConcurrency } from 'src/utils/map-with-concurrency.util';
 
@@ -62,6 +65,9 @@ export const settleListsOfPerson = async (
   personId: string,
   emailTypeId: string,
   now: number,
+  // The hourly run also sees who joined without the function noticing, so
+  // there the date someone joined counts as the date they chose the list.
+  { countsJoinDate = false }: { countsJoinDate?: boolean } = {},
 ): Promise<{ joined: number; left: number }> => {
   const lists = await store.find('messageLists', { requiredEmailTypeId: emailTypeId });
   const result = { joined: 0, left: 0 };
@@ -83,15 +89,51 @@ export const settleListsOfPerson = async (
   }
 
   for (const member of await store.find('messageListMembers', { personId, listId: lists.map(({ id }) => id) })) {
-    if (consent.isWaiting) {
-      await memo.set(waitingKey({ listId: String(member.listId), personId }), now);
+    const joinedAt = countsJoinDate && consent.status !== 'WITHDRAWN' ? Date.parse(String(member.createdAt ?? '')) || 0 : 0;
+    const since = consent.isWaiting ? now : joinedAt;
+
+    if (since > consent.withdrawnAt && now - since < CONFIRMATION_VALIDITY_MS) {
+      await memo.set(waitingKey({ listId: String(member.listId), personId }), since);
     }
 
-    await store.remove('messageListMembers', member.id);
+    await removeMember(store, member.id);
     result.left += 1;
   }
 
   return result;
+};
+
+// Puts people whose consent is granted by now on the lists that still wait for
+// it, because the function that reacts to the consent did not manage to.
+export const joinWaitingLists = async (store: RecordStore, memo: Memo, consents: StoredRecord[], now: number): Promise<void> => {
+  const granted = consents.filter(({ status }) => status === 'GRANTED');
+  const emailTypeIds = [...new Set(granted.map(({ emailTypeId }) => String(emailTypeId ?? '')))].filter((id) => id !== '');
+
+  if (emailTypeIds.length === 0) {
+    return;
+  }
+
+  const lists = await store.find('messageLists', { requiredEmailTypeId: emailTypeIds });
+
+  await mapWithConcurrency(granted, REST_CONCURRENCY, async ({ personId, emailTypeId }) => {
+    for (const { id: listId } of lists.filter((list) => list.requiredEmailTypeId === emailTypeId)) {
+      if ((await memo.get<number>(waitingKey({ listId, personId: String(personId) }))) === null) {
+        continue;
+      }
+
+      try {
+        await settleListsOfPerson(store, memo, String(personId), String(emailTypeId), now);
+      } catch (error) {
+        if (isTransientError(error)) {
+          throw error;
+        }
+
+        console.error(`Person ${String(personId)} could not be put on a list`, error instanceof Error ? error.message : error);
+      }
+
+      return;
+    }
+  });
 };
 
 // After someone joined a list: they stay with consent, and otherwise wait for
@@ -123,6 +165,22 @@ export const settleNewMember = async (store: RecordStore, memo: Memo, pair: Pair
   return 'stays';
 };
 
+// Whether the history of someone's consents says granted while the consent
+// itself is still behind, as during an import. The hourly run corrects that one
+// later; the person stays on the list until then.
+const isGrantedInHistory = async (store: RecordStore, consents: StoredRecord[]): Promise<boolean> => {
+  if (consents.length === 0 || consents.some(({ status }) => status === 'WITHDRAWN')) {
+    return false;
+  }
+
+  const changes = await store.find('consentChanges', { consentId: consents.map(({ id }) => id) });
+  const derived = consents.map(({ id }) =>
+    deriveStatus(changes.filter(({ consentId }) => consentId === id).sort(compareChanges).map(({ action }) => action as ConsentAction)),
+  );
+
+  return combineStatuses(derived) === 'GRANTED';
+};
+
 // Takes everyone without consent off the lists that require it. This catches
 // what the functions above missed, people who were on a list before it required
 // consent, and people whose consents changed by merging.
@@ -152,15 +210,18 @@ export const settleAllLists = async (
       continue;
     }
 
-    const statuses = new Map<string, Array<ConsentStatus | null>>();
+    const consentsByPerson = new Map<string, StoredRecord[]>();
 
-    for (const { personId, status } of await store.find('consents', { emailTypeId }, EVERYONE)) {
-      statuses.set(String(personId), [...(statuses.get(String(personId)) ?? []), status as ConsentStatus | null]);
+    for (const consent of await store.find('consents', { emailTypeId }, EVERYONE)) {
+      const personId = String(consent.personId);
+
+      consentsByPerson.set(personId, [...(consentsByPerson.get(personId) ?? []), consent]);
     }
 
-    const without = new Set(
-      members.map(({ personId }) => String(personId)).filter((personId) => combineStatuses(statuses.get(personId) ?? []) !== 'GRANTED'),
-    );
+    const statusOf = (personId: string) =>
+      combineStatuses((consentsByPerson.get(personId) ?? []).map(({ status }) => status as ConsentStatus | null));
+
+    const without = new Set(members.map(({ personId }) => String(personId)).filter((personId) => statusOf(personId) !== 'GRANTED'));
 
     // The consent is read again for each: much can change during a long run.
     await mapWithConcurrency([...without], REST_CONCURRENCY, async (personId) => {
@@ -169,7 +230,11 @@ export const settleAllLists = async (
       }
 
       try {
-        const result = await settleListsOfPerson(store, memo, personId, emailTypeId, now);
+        if (await isGrantedInHistory(store, consentsByPerson.get(personId) ?? [])) {
+          return;
+        }
+
+        const result = await settleListsOfPerson(store, memo, personId, emailTypeId, now, { countsJoinDate: true });
 
         left += result.left;
       } catch (error) {

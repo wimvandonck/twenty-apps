@@ -11,7 +11,7 @@ An optional Twenty app that keeps Brevo in step with the Consents app and with T
 - **Changed and deleted people.** When someone's email address changes or the person is deleted, the contact with the old address leaves the Brevo lists and its `CONSENT_` attributes become false. The contact itself stays in Brevo; delete it there if someone asks to be forgotten.
 - **Every night**, the app compares all contacts in Brevo with Twenty and corrects the differences, to catch up on anything missed. Leaving lists and withdrawn consents come first. A list or person that fails is skipped and logged. When the time or Brevo's rate limit runs out, the rest waits for the next night, so the first nights after installing can each do a part.
 
-Twenty decides who is on a synced list. A contact you add to such a list in Brevo itself is taken off again the next night, and unticking **Sync met Brevo** empties the Brevo list. Lists you made in Brevo and that no Twenty list points at are never touched. When you delete a list in Twenty, delete its Brevo list too.
+Twenty decides who is on a synced list. A contact you add to such a list in Brevo itself is taken off again the next night, and unticking **Sync met Brevo** empties the Brevo list. Lists you made in Brevo and that no Twenty list points at are never touched, except an empty one in the app's own folder with the name of a new synced list: the app uses that one. When you delete a list in Twenty, delete its Brevo list too.
 
 People without an email address are skipped.
 

@@ -27,6 +27,8 @@ All notable changes to this application are documented in this file.
 - A consent gets the date of the change that decides its status, not of the moment the app read it
 - Someone who got another person's preferences link through an import or a merge gets their own back
 - The preferences page shows an email type that is no longer active to people who gave consent for it
+- After a large import nobody is taken off a list while the app is still working through the consents, and someone who waited for a consent joins the list even when Twenty was busy at that moment
+- Saving the preferences page no longer fails when the app changes the same list membership at that moment
 
 ## 0.1.0
 

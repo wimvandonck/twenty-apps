@@ -13,7 +13,9 @@ const PHONE = /^\+?[\d\s()./-]+$/;
 const MIN_PHONE_DIGITS = 7;
 const LOCAL_PHONE_COUNTRY = 'BE';
 const WEB_ADDRESS = /^https?:\/\//i;
-const DOMAIN = /^[^\s/:?#@]+(\.[^\s/:?#@]+)+([:/?#]\S*)?$/;
+// No dots inside the parts: with them a long text could be split in so many ways
+// that checking it takes minutes.
+const DOMAIN = /^[^\s/:?#@.]+(\.[^\s/:?#@.]+)+([:/?#]\S*)?$/;
 
 type FieldValue =
   | { status: 'EMPTY' }

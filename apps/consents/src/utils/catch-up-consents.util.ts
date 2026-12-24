@@ -6,6 +6,7 @@ import { compareChanges } from 'src/utils/change-time.util';
 import { deriveStatus } from 'src/utils/derive-status.util';
 import { handleStatusEdit } from 'src/utils/handle-status-edit.util';
 import { isTransientError } from 'src/utils/is-transient-error.util';
+import { joinWaitingLists } from 'src/utils/list-consent.util';
 import { reconcileConsent } from 'src/utils/reconcile-consent.util';
 import { toConsentRecord } from 'src/utils/to-consent-record.util';
 
@@ -100,6 +101,8 @@ export const catchUpConsents = async (
           console.error(`Consent ${consent.id} could not be corrected`, error instanceof Error ? error.message : error);
         }
       }
+
+      await joinWaitingLists(store, memo, consents, now);
 
       if (!endCursor) {
         break;

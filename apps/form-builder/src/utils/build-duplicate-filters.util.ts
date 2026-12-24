@@ -23,22 +23,39 @@ const linkVariants = (address: string): string[] => {
   return [...new Set(variants)].filter(isSafe);
 };
 
+// Twenty keeps only the domain of a company, without www. and without a page.
+const domainVariants = (address: string): string[] => {
+  const domain = URL.canParse(address) ? new URL(address).hostname.replace(/^www\./, '') : '';
+
+  return domain === '' ? [] : [domain, `www.${domain}`, `https://${domain}`, `https://www.${domain}`].filter(isSafe);
+};
+
+const isCompanyDomain = (record: FormRecord, name: string): boolean =>
+  record.objectNamePlural === 'companies' && name === 'domainName';
+
 // The REST filters that find the record Twenty refused to add twice: by the
-// email addresses of the submission first, then by its web addresses.
+// domain of a company first, then by the email addresses of the submission and
+// its other web addresses.
 export const buildDuplicateFilters = (record: FormRecord, data: Record<string, unknown>): DuplicateFilter[] => {
-  const emails = record.fields.flatMap(({ name, type }): DuplicateFilter[] => {
+  const fields = [...record.fields].sort(
+    (a, b) => Number(isCompanyDomain(record, b.name)) - Number(isCompanyDomain(record, a.name)),
+  );
+  const emails = fields.flatMap(({ name, type }): DuplicateFilter[] => {
     const email = (data[name] as { primaryEmail?: unknown } | undefined)?.primaryEmail;
 
     return type === 'EMAILS' && isSafe(email) ? [{ type, filter: `${name}.primaryEmail[eq]:"${email}"` }] : [];
   });
-  const links = record.fields.flatMap(({ name, type }): DuplicateFilter[] => {
+  const links = fields.flatMap(({ name, type }): DuplicateFilter[] => {
     const address = (data[name] as { primaryLinkUrl?: unknown } | undefined)?.primaryLinkUrl;
-    const variants = type === 'LINKS' && typeof address === 'string' ? linkVariants(address) : [];
+    const variants =
+      type === 'LINKS' && typeof address === 'string'
+        ? [...new Set([...linkVariants(address), ...(isCompanyDomain(record, name) ? domainVariants(address) : [])])]
+        : [];
 
     return variants.length > 0
       ? [{ type, filter: `${name}.primaryLinkUrl[in]:[${variants.map((variant) => `"${variant}"`).join(',')}]` }]
       : [];
   });
 
-  return [...emails, ...links];
+  return fields.some(({ name }) => isCompanyDomain(record, name)) ? [...links, ...emails] : [...emails, ...links];
 };

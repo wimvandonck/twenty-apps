@@ -22,7 +22,7 @@ All notable changes to this application are documented in this file.
 - A segment whose list was changed during an outage of Twenty fills the new list at the next run. Before, people who already matched were left out of the new list for good
 - A change to a segment that meets an outage is tried again
 - "On or before" and "after" a day count the whole day in fields with a time. Conditions on a person's own field follow after choosing the value again
-- Someone who withdrew a consent the list requires joins again after giving a new one, and a withdrawal counts over a second, granted consent of the same person
+- A withdrawal counts over a second, granted consent of the same person
 - People in the trash no longer count through the donations or list memberships they left behind
 - The editor offers every list, not only the first 200
 - A percent sign, underscore or backslash in a text condition is taken as itself, and an own number field accepts a decimal comma

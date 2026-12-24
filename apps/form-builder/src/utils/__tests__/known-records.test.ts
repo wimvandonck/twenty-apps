@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { type RecordApi } from 'src/types/record-api';
-import { type RestApiClient } from 'twenty-client-sdk/rest';
+import { type RestApiClient, RestApiClientError } from 'twenty-client-sdk/rest';
 import { createPatientReader } from 'src/twenty-client/create-patient-reader';
+import { fetchEmailTypes } from 'src/twenty-client/fetch-email-types';
 import { applyEmailTypes } from 'src/utils/apply-email-types.util';
+import { applyListRequirements } from 'src/utils/apply-list-requirements.util';
 import { buildDuplicateFilters } from 'src/utils/build-duplicate-filters.util';
 import { getPublicFormMessages } from 'src/utils/get-public-form-messages.util';
 import { processSubmission } from 'src/utils/process-submission.util';
@@ -86,22 +88,59 @@ describe('a form that always creates, for someone Twenty knows already', () => {
   });
 });
 
+describe('two people in one form with the same email address', () => {
+  const child = { ...PERSON_RECORD, key: 'child', mode: 'CREATE' as const };
+  const definition = { ...ALWAYS_CREATE, records: [...ALWAYS_CREATE.records, child] };
+  const createOnce = () => {
+    let people = 0;
+
+    return createApi({
+      findIdByFilter: vi.fn(async () => 'people-1'),
+      create: vi.fn(async (name: string) => {
+        if (name !== 'people') return `${name}-id`;
+        if (people > 0) throw DUPLICATE;
+        people += 1;
+
+        return 'people-1';
+      }),
+    });
+  };
+
+  it('are refused with a message, and count as a submission that wrote something', async () => {
+    const api = createOnce();
+    const values = { ...VALUES, child: { name: { firstName: 'Ben', lastName: 'Evil' }, emails: 'ada@example.com' } };
+
+    expect(await silently(() => processSubmission(definition, values, api, MESSAGES))).toMatchObject({
+      ok: false,
+      status: 422,
+      hasWritten: true,
+      errors: [expect.stringContaining('someone else in this form')],
+    });
+    expect(api.remove).toHaveBeenCalledWith('people', 'people-1');
+  });
+
+  it('are one person when the answers are the same', async () => {
+    expect(await processSubmission(definition, { ...VALUES, child: VALUES.person }, createOnce(), MESSAGES)).toEqual({ ok: true });
+  });
+});
+
 describe('buildDuplicateFilters', () => {
   const field = (name: string, type: 'EMAILS' | 'LINKS') => ({ name, type, label: name, required: false });
   const record = { ...COMPANY_RECORD, fields: [field('domainName', 'LINKS'), field('emails', 'EMAILS')] };
 
-  it('looks for the email first, and for a domain in every way it can be stored', () => {
-    const data = { domainName: { primaryLinkUrl: 'https://acme.org/' }, emails: { primaryEmail: 'info@acme.org' } };
+  it('looks for a company by its domain, however it is typed', () => {
+    for (const primaryLinkUrl of ['https://acme.org/', 'https://www.acme.org', 'https://acme.org/contact']) {
+      const [first, second] = buildDuplicateFilters(record, { domainName: { primaryLinkUrl }, emails: { primaryEmail: 'info@acme.org' } });
 
-    expect(buildDuplicateFilters(record, data)).toEqual([
-      { type: 'EMAILS', filter: 'emails.primaryEmail[eq]:"info@acme.org"' },
-      { type: 'LINKS', filter: 'domainName.primaryLinkUrl[in]:["https://acme.org/","https://acme.org","acme.org"]' },
-    ]);
+      expect(first.type).toBe('LINKS');
+      expect(first.filter).toContain('"acme.org"');
+      expect(second).toEqual({ type: 'EMAILS', filter: 'emails.primaryEmail[eq]:"info@acme.org"' });
+    }
   });
 
   it('does not take a page for its whole site, or a quote into the filter', () => {
-    expect(buildDuplicateFilters(record, { domainName: { primaryLinkUrl: 'https://social.org/acme' } })[0].filter).not.toContain('"social.org"');
-    expect(buildDuplicateFilters(record, { domainName: { primaryLinkUrl: 'https://a.org/"x' } })).toEqual([]);
+    expect(buildDuplicateFilters({ ...record, objectNamePlural: 'partners' }, { domainName: { primaryLinkUrl: 'https://social.org/acme' } })[0].filter).not.toContain('"social.org"');
+    expect(buildDuplicateFilters({ ...record, objectNamePlural: 'partners' }, { domainName: { primaryLinkUrl: 'https://a.org/"x' } })).toEqual([]);
   });
 });
 
@@ -120,6 +159,38 @@ describe('applyEmailTypes', () => {
       expect(current.consents).toEqual([]);
       expect(current.lists).toHaveLength(1);
     }
+  });
+});
+
+describe('applyListRequirements', () => {
+  const definition = { ...DEFINITION, lists: [NEWSLETTER] };
+
+  it('leaves out a deleted list, and keeps it when the lists are not all known', () => {
+    const other = { id: 'other', name: 'Other', requiredEmailTypeId: null };
+
+    expect(applyListRequirements(definition, [other]).lists).toEqual([]);
+    expect(applyListRequirements(definition, null).lists).toEqual([NEWSLETTER]);
+    expect(applyListRequirements(definition, Array.from({ length: 200 }, () => other)).lists).toEqual([NEWSLETTER]);
+  });
+});
+
+describe('fetchEmailTypes', () => {
+  const failing = (message: string) => ({
+    get: async () => Promise.reject(new RestApiClientError('refused', { status: 400, body: { messages: [message] } })),
+  });
+
+  it('is null without the Consents app, and fails on any other error', async () => {
+    expect(await fetchEmailTypes(failing("object 'emailTypes' not found."))).toBeNull();
+    await expect(fetchEmailTypes(failing('Connection terminated'))).rejects.toThrow('refused');
+  });
+});
+
+describe('a long text in a web address field', () => {
+  it('is checked at once', () => {
+    const startedAt = performance.now();
+
+    expect(toFieldValue({ name: 'site', type: 'LINKS', label: 'Site', required: true }, `${'a.'.repeat(2400)}a@`).status).toBe('INVALID');
+    expect(performance.now() - startedAt).toBeLessThan(500);
   });
 });
 

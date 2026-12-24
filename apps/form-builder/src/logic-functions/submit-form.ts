@@ -25,6 +25,7 @@ import { loadRelationOptions } from 'src/utils/load-relation-options.util';
 import { processSubmission } from 'src/utils/process-submission.util';
 import { startOnlinePayment } from 'src/utils/start-online-payment.util';
 import { toPublicFormLocale } from 'src/utils/to-public-form-locale.util';
+import { withTimeout } from 'src/utils/with-timeout.util';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -34,6 +35,8 @@ const json = (status: number, body: unknown) =>
 
 // The function may run for 60 seconds; the visitor gets an answer before that.
 const ANSWER_WITHIN_MS = 52_000;
+// Leaves time to undo the submission.
+const CONSENT_WITHIN_MS = 45_000;
 
 // The form as it is now, with everything a submission is checked against.
 const loadForm = async (reader: Reader, published: FormDefinition) => {
@@ -121,8 +124,12 @@ const handler = async (event: RoutePayload) => {
     typeof body.consents === 'object' && body.consents !== null ? body.consents : {}
   ) as SubmissionOptIns;
   const userAgent = event.headers?.['user-agent']?.slice(0, 500);
+  const recordConsent = patiently(createConsentApi(client).record, { ...patience, statuses: [429, 503] });
   const result = await processSubmission(definition, values, api, messages, optIns, {
-    consentApi: { record: patiently(createConsentApi(client).record, { ...patience, statuses: [429, 503] }) },
+    consentApi: {
+      record: (request) =>
+        withTimeout(recordConsent(request), startedAt + CONSENT_WITHIN_MS - Date.now(), 'The Consents app took too long'),
+    },
     undoApi,
     pickerChoices,
     picks: (typeof body.picks === 'object' && body.picks !== null ? body.picks : {}) as Record<string, Record<string, unknown>>,
@@ -131,8 +138,8 @@ const handler = async (event: RoutePayload) => {
     visitor: { ...(ipAddress ? { ipAddress } : {}), ...(userAgent ? { userAgent } : {}) },
   });
 
-  // Refused for mistakes: nothing was written.
-  if (result.ok || result.status !== 422) {
+  // Mistakes don't count, unless records were written before they came out.
+  if (result.ok || result.status !== 422 || result.hasWritten) {
     await countAccepted(kv, formId ?? '');
   }
 

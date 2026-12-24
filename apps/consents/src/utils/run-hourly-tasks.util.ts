@@ -69,8 +69,11 @@ export const runHourlyTasks = async (
   // keep the mails waiting for hours.
   const halfway = now + (options.stopAt - now) / 2;
   const corrected = await part('correcting consents', () => catchUpConsents(store, memo, config, now, { ...options, stopAt: halfway }), 0);
+  // While consents are still behind, as after a large import, who is without
+  // consent is not known yet, so nobody is taken off a list.
+  const isCaughtUp = !failed.includes('correcting consents') && (options.clock ?? Date.now)() < halfway;
   const mails = await part('sending mails', () => sendWaitingMails(store, config, now, options), { retried: 0, sent: 0 });
-  const left = await part('taking people off lists', () => settleAllLists(store, memo, now, options), 0);
+  const left = isCaughtUp ? await part('taking people off lists', () => settleAllLists(store, memo, now, options), 0) : 0;
   const added = await part('adding links', () => backfillPreferenceLinks(store, config, BACKFILL_LINKS_PER_RUN), 0);
   const renewed = await part(
     'renewing links',

@@ -78,8 +78,10 @@ export const recalculateSegment = async (
     );
 
     const requiredEmailTypeId = await api.fetchRequiredEmailTypeId(segment.listId);
-    const consented = requiredEmailTypeId ? await api.fetchConsentedPersonIds(requiredEmailTypeId) : null;
-    const consent = applyConsent(changes.add, consented);
+    const consent = applyConsent(
+      changes.add,
+      requiredEmailTypeId ? await api.fetchConsentedPersonIds(requiredEmailTypeId) : null,
+    );
 
     // Someone who still matches another dynamic segment of this list stays.
     const keptBySibling =
@@ -167,9 +169,7 @@ export const recalculateSegment = async (
       );
     }
 
-        // The Consents app takes someone off the list who withdraws. That is not
-    // someone removed by hand: with a new consent the person joins again.
-    const leftWithoutConsent = (id: string) => consented !== null && !consented.has(id) && !memberIdsByPerson.has(id);
+    const skipped = new Set(consent.skipped);
     const added = consent.add.length - failedAdds.size - waitingAdds.size;
     const removed = remove.length - failedRemoves.size - waitingRemoves.size;
     const failed = failedAdds.size + failedRemoves.size;
@@ -180,10 +180,9 @@ export const recalculateSegment = async (
 
     // People skipped for lack of consent, or not added yet, are not
     // remembered as matched, so they join next time. Someone not removed yet
-    // stays remembered, so it is tried again.
-    const remembered = [...matched].filter(
-      (id) => !leftWithoutConsent(id) && !failedAdds.has(id) && !waitingAdds.has(id),
-    );
+    // stays remembered, so it is tried again. So does someone who was on the
+    // list and withdrew: after a new consent they choose their lists themselves.
+    const remembered = [...matched].filter((id) => !skipped.has(id) && !failedAdds.has(id) && !waitingAdds.has(id));
 
     await api.updateSegment(segment.id, {
       memberCount: matched.size,

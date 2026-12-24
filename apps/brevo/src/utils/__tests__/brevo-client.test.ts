@@ -44,8 +44,8 @@ describe('createBrevoDeps', () => {
     );
     const deps = createBrevoDeps('key', 'Twenty');
 
-    expect(await deps.createList('Klimaat', [7])).toBe(9);
-    expect(await deps.createList('Klimaat', [7, 9])).toBe(70);
+    expect(await deps.findEmptyList('Klimaat', [7])).toBe(9);
+    expect(await deps.findEmptyList('Klimaat', [7, 9])).toBeNull();
     expect(await deps.createList('Klimaat')).toBe(70);
     expect(mock.mock.calls.filter(([url]) => url.includes('/folders?'))).toHaveLength(2);
   });

@@ -19,6 +19,8 @@ export type SegmentDeps = {
   groupRelated: (request: GroupRequest) => Promise<GroupedValues>;
   findPersonIds: (filter: Record<string, unknown>) => Promise<string[]>;
   findListMemberIds: (listId: string) => Promise<string[]>;
+  // The people in Twenty's trash.
+  findTrashedPersonIds: () => Promise<string[]>;
   findAllPersonIds: () => Promise<string[]>;
   // Person id to the id of the record a field on the person points at.
   findPersonLinks: (via: string) => Promise<Map<string, string>>;
