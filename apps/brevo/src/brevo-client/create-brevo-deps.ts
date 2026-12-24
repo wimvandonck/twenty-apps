@@ -4,6 +4,7 @@ import { BrevoError } from 'src/utils/brevo-error.util';
 const BREVO_API = 'https://api.brevo.com/v3';
 // The most one call returns.
 const CONTACTS_PAGE = 1000;
+const FOLDERS_PAGE = 50;
 
 // A contact can have only a phone number and then has no email.
 const toContact = (row: Record<string, unknown>): BrevoContact[] =>
@@ -41,6 +42,27 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
       result.retryAfterSeconds,
     );
 
+  // Every row of a paged list, such as the folders.
+  const readAll = async <T>(path: string, key: string): Promise<T[]> => {
+    const rows: T[] = [];
+
+    for (;;) {
+      const result = await call('GET', `${path}?limit=${FOLDERS_PAGE}&offset=${rows.length}&sort=asc`);
+
+      if (!result.ok) {
+        throw fail(`reading the ${key}`, result);
+      }
+
+      const page = (result.json[key] as T[] | undefined) ?? [];
+
+      rows.push(...page);
+
+      if (page.length < FOLDERS_PAGE) {
+        return rows;
+      }
+    }
+  };
+
   return {
     ensureAttribute: async (name, type) => {
       if (known.has(name)) {
@@ -56,17 +78,10 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
 
       known.add(name);
     },
-    createList: async (name) => {
+    createList: async (name, usedIds) => {
       if (folderId === null) {
-        const folders = await call('GET', '/contacts/folders?limit=50&offset=0');
-
-        if (!folders.ok) {
-          throw fail('reading the folders', folders);
-        }
-
-        const existing = ((folders.json.folders as Array<{ id: number; name: string }> | undefined) ?? []).find(
-          (folder) => folder.name === folderName,
-        );
+        const folders = await readAll<{ id: number; name: string }>('/contacts/folders', 'folders');
+        const existing = folders.find((folder) => folder.name === folderName);
 
         if (existing) {
           folderId = existing.id;
@@ -81,6 +96,15 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
         }
       }
 
+      if (usedIds) {
+        const lists = await readAll<{ id: number; name: string; uniqueSubscribers?: number }>(`/contacts/folders/${folderId}/lists`, 'lists');
+        const leftBehind = lists.find((entry) => entry.name === name && entry.uniqueSubscribers === 0 && !usedIds.includes(entry.id));
+
+        if (leftBehind) {
+          return leftBehind.id;
+        }
+      }
+
       const list = await call('POST', '/contacts/lists', { name, folderId });
 
       if (!list.ok) {
@@ -88,6 +112,15 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
       }
 
       return list.json.id as number;
+    },
+    hasList: async (brevoListId) => {
+      const result = await call('GET', `/contacts/lists/${brevoListId}`);
+
+      if (!result.ok && result.status !== 404) {
+        throw fail(`reading list ${brevoListId}`, result);
+      }
+
+      return result.ok;
     },
     deleteList: async (brevoListId) => {
       const result = await call('DELETE', `/contacts/lists/${brevoListId}`);

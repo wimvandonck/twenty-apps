@@ -5,7 +5,7 @@ import { createConsentChange } from 'src/twenty-client/create-consent-change';
 import { fetchLatestChange } from 'src/twenty-client/fetch-latest-change';
 import { completePendingConsents, fetchUnsentConsents } from 'src/twenty-client/fetch-pending-consents';
 import { fetchPreferenceData } from 'src/twenty-client/fetch-preference-data';
-import { findOrCreateConsent } from 'src/twenty-client/find-or-create-consent';
+import { findOrCreateConsents } from 'src/twenty-client/find-or-create-consents';
 import { setListMembership } from 'src/twenty-client/set-list-membership';
 
 const seed = () =>
@@ -25,12 +25,12 @@ const seed = () =>
     messageListMembers: [{ id: 'm1', listId: 'events', personId: 'ann' }],
   });
 
-describe('findOrCreateConsent', () => {
+describe('findOrCreateConsents', () => {
   it('creates a consent once and reuses it', async () => {
     const { store, tables } = seed();
 
-    const first = await findOrCreateConsent(store, 'ann', 'news');
-    const second = await findOrCreateConsent(store, 'ann', 'news');
+    const [first] = await findOrCreateConsents(store, 'ann', 'news');
+    const [second] = await findOrCreateConsents(store, 'ann', 'news');
 
     expect(first.id).toBe(second.id);
     expect(first.status).toBeNull();
@@ -42,7 +42,7 @@ describe('findOrCreateConsent', () => {
 describe('createConsentChange and fetchLatestChange', () => {
   it('returns the most recent change', async () => {
     const { store } = seed();
-    const consent = await findOrCreateConsent(store, 'ann', 'news');
+    const [consent] = await findOrCreateConsents(store, 'ann', 'news');
 
     await createConsentChange(store, consent.id, { action: 'REQUESTED', source: 'FORM', occurredAt: '2027-01-01T10:00:00.000Z' });
     await createConsentChange(store, consent.id, { action: 'CONFIRMED', source: 'FORM', occurredAt: '2027-01-01T10:05:00.000Z' });
@@ -53,7 +53,7 @@ describe('createConsentChange and fetchLatestChange', () => {
 
   it('names the change after its action and time', async () => {
     const { store, tables } = seed();
-    const consent = await findOrCreateConsent(store, 'ann', 'news');
+    const [consent] = await findOrCreateConsents(store, 'ann', 'news');
 
     await createConsentChange(store, consent.id, { action: 'WITHDRAWN', source: 'MANUAL', occurredAt: '2027-01-01T10:00:00.000Z' });
 
@@ -64,7 +64,7 @@ describe('createConsentChange and fetchLatestChange', () => {
 describe('fetchPendingConsents', () => {
   it('lists pending consents without a sent confirmation, with the request details', async () => {
     const { store } = seed();
-    const consent = await findOrCreateConsent(store, 'ann', 'news');
+    const [consent] = await findOrCreateConsents(store, 'ann', 'news');
 
     await store.update('consents', consent.id, { status: 'PENDING', confirmationUrl: 'https://x/confirm' });
     await createConsentChange(store, consent.id, {
@@ -110,7 +110,7 @@ describe('setListMembership', () => {
 describe('fetchPreferenceData', () => {
   it('returns active email types with status and the visible lists with membership', async () => {
     const { store } = seed();
-    const consent = await findOrCreateConsent(store, 'ann', 'news');
+    const [consent] = await findOrCreateConsents(store, 'ann', 'news');
 
     await store.update('consents', consent.id, { status: 'GRANTED' });
 

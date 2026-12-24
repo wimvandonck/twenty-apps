@@ -1,7 +1,7 @@
 import { fetchLatestDecidingChange, fetchUndatedChanges } from 'src/twenty-client/fetch-latest-deciding-change';
 import { type ConsentAction } from 'src/types/consent-action';
 import { type RecordStore } from 'src/types/record-store';
-import { compareChanges } from 'src/utils/change-time.util';
+import { changeTime, compareChanges } from 'src/utils/change-time.util';
 
 export type ChangeSummary = {
   id: string;
@@ -9,6 +9,8 @@ export type ChangeSummary = {
   submissionId: string | null;
   language: string | null;
   createdAt: string | null;
+  // When the change counts: its date, or when it was created.
+  at: string;
 };
 
 const HISTORY_LIMIT = 200;
@@ -38,5 +40,6 @@ export const fetchChanges = async (store: RecordStore, consentId: string): Promi
     submissionId: typeof change.submissionId === 'string' && change.submissionId !== '' ? change.submissionId : null,
     language: typeof change.language === 'string' && change.language !== '' ? change.language : null,
     createdAt: typeof change.createdAt === 'string' ? change.createdAt : null,
+    at: changeTime(change),
   }));
 };

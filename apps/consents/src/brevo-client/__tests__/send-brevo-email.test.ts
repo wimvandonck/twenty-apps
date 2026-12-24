@@ -36,6 +36,16 @@ describe('sendBrevoEmail', () => {
     });
   });
 
+  it('shortens a name Brevo would refuse', async () => {
+    const fetchMock = stubFetch(async () => new Response('{}', { status: 201 }));
+
+    await sendBrevoEmail({ ...message, to: { email: 'ann@example.org', name: 'é'.repeat(90) } }, config);
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+
+    expect(JSON.parse(init.body as string).to[0].name).toBe('é'.repeat(70));
+  });
+
   it('asks for a retry on rate limits, server errors and network errors', async () => {
     stubFetch(async () => new Response('', { status: 429 }));
     expect(await sendBrevoEmail(message, config)).toMatchObject({ sent: false, retry: true });

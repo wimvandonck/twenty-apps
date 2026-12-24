@@ -3,11 +3,12 @@ import { type ConsentStatus } from 'src/types/consent-status';
 
 // The fields to write so a consent gets a new status. A consent that becomes
 // pending gets the new confirmation link and needs a new mail; any other
-// status drops the link.
+// status drops the link. decidedAt is when the change that decides the status
+// was made, which for an import can be long ago.
 export const applyStatus = (
   current: ConsentRecord,
   status: ConsentStatus | null,
-  now: string,
+  decidedAt: string,
   confirmationUrl: string | null,
 ): Partial<Omit<ConsentRecord, 'id'>> => {
   const patch: Partial<Omit<ConsentRecord, 'id'>> = {};
@@ -16,11 +17,11 @@ export const applyStatus = (
     patch.status = status;
 
     if (status === 'GRANTED') {
-      patch.grantedAt = now;
+      patch.grantedAt = decidedAt;
     }
 
     if (status === 'WITHDRAWN') {
-      patch.withdrawnAt = now;
+      patch.withdrawnAt = decidedAt;
     }
   }
 

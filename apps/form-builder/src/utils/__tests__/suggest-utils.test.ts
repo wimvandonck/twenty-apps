@@ -41,7 +41,8 @@ const ORDER_LINE = object('orderLine', 'orderLines', [
   manyToOne('order', 'order'),
 ]);
 const ORDER = object('order', 'orders', [field({ name: 'total', type: 'CURRENCY' }), manyToOne('payment', 'payment'), manyToOne('customer', 'person')]);
-const OBJECTS = [PERSON, TICKET_TYPE, REGISTRATION, PRODUCT, ORDER_LINE, ORDER];
+const PAYMENT = object('payment', 'payments', [field({ name: 'amount', type: 'CURRENCY' })]);
+const OBJECTS = [PERSON, TICKET_TYPE, REGISTRATION, PRODUCT, ORDER_LINE, ORDER, PAYMENT];
 const record = (key: string, objectNameSingular: string, objectNamePlural: string): FormRecord => ({
   key,
   objectNameSingular,
@@ -108,6 +109,11 @@ describe('suggestPayment', () => {
       ],
     });
   });
+
+  it('creates no payment in a workspace without payments', () => {
+    expect(suggestPayment([record('person', 'person', 'people')], [], [PERSON]).createPayment).toBe(false);
+  });
+
   it('leaves out records matched to an existing one', () => {
     const records = [record('person', 'person', 'people'), { ...record('order', 'order', 'orders'), mode: 'UPSERT' as const }];
     const suggested = suggestPayment(records, [], OBJECTS);

@@ -1,11 +1,12 @@
 import { defineLogicFunction } from 'twenty-sdk/define';
-import { type RoutePayload } from 'twenty-sdk/logic-function';
+import { kv, type RoutePayload } from 'twenty-sdk/logic-function';
 
 import { createRecordStore } from 'src/twenty-client/create-record-store';
 import { buildPreferencesUrl } from 'src/utils/build-preferences-url.util';
 import { confirmSubmission } from 'src/utils/confirm-submission.util';
 import { getPublicMessages } from 'src/utils/get-public-messages.util';
 import { htmlResponse } from 'src/utils/html-response.util';
+import { settleListsOfPerson } from 'src/utils/list-consent.util';
 import { readAppConfigOrNull } from 'src/utils/read-app-config.util';
 import { renderConfirmedHtml } from 'src/utils/render-confirmed-html.util';
 import { renderInvalidLinkHtml } from 'src/utils/render-invalid-link-html.util';
@@ -23,8 +24,9 @@ const handler = async (event: RoutePayload) => {
   }
 
   return respondOrTemporaryError(messages, locale, async () => {
+    const store = createRecordStore();
     const result = await confirmSubmission(
-      createRecordStore(),
+      store,
       config,
       parsePostedForm(event).token,
       requestContextFrom(event.headers),
@@ -32,6 +34,16 @@ const handler = async (event: RoutePayload) => {
 
     if (!result.ok) {
       return htmlResponse(400, renderInvalidLinkHtml(messages, locale));
+    }
+
+    // The function that reacts to the consent does this too, but it gives up
+    // after a few seconds when Twenty is busy.
+    try {
+      for (const emailTypeId of new Set(result.emailTypeIds)) {
+        await settleListsOfPerson(store, kv, result.personId, emailTypeId, Date.now());
+      }
+    } catch (error) {
+      console.error('Joining the lists failed:', error instanceof Error ? error.message : error);
     }
 
     return htmlResponse(

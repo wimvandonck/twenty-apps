@@ -32,7 +32,7 @@ export const suggestPayment = (allRecords: FormRecord[], pickers: FormPicker[], 
         ? [{ recordKey: record.key, fieldName: 'total' }]
         : [],
     ),
-    createPayment: true,
+    createPayment: objects.some(({ nameSingular }) => nameSingular === PAYMENT_OBJECT_NAME_SINGULAR),
     checkout: 'NONE',
     payerRecordKey: allRecords.find(({ objectNameSingular }) => objectNameSingular === LIST_PERSON_OBJECT_NAME_SINGULAR)?.key ?? null,
     paymentLinks: [

@@ -22,6 +22,10 @@ All notable changes to this application are documented in this file.
 - Consents reach Brevo before the lists do, and one list Brevo refuses no longer holds back the others
 - Deleting a consent takes the contact off the lists that require it right away, not the next night
 - People added at the same moment to a new list no longer leave a second Brevo list behind
+- Someone with two consents for one email type, after merging two people, counts as withdrawn when one of them is
+- The nightly sync makes a new Brevo list for one that was deleted in Brevo, and uses an empty list an earlier run left behind
+- The app's folder in Brevo is also found in an account with more than 50 folders
+- The logs hold no names, addresses or consents
 
 ## 0.1.0
 

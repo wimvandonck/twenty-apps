@@ -5,17 +5,21 @@ import { kv, Response, type RoutePayload } from 'twenty-sdk/logic-function';
 import { HONEYPOT_FIELD_NAME } from 'src/constants/honeypot-field-name';
 import { createCheckoutApi } from 'src/twenty-client/create-checkout-api';
 import { createConsentApi } from 'src/twenty-client/create-consent-api';
+import { createPatientReader, type Reader } from 'src/twenty-client/create-patient-reader';
 import { createPatientRecordApi, patiently } from 'src/twenty-client/create-patient-record-api';
 import { createRecordApi } from 'src/twenty-client/create-record-api';
 import { createRecordByIdLoader } from 'src/twenty-client/create-record-by-id-loader';
 import { createRelationRecordLoader } from 'src/twenty-client/create-relation-record-loader';
+import { fetchEmailTypes } from 'src/twenty-client/fetch-email-types';
 import { fetchLists } from 'src/twenty-client/fetch-lists';
 import { fetchPublishedForm } from 'src/twenty-client/fetch-published-form';
+import { type FormDefinition } from 'src/types/form-definition';
 import { type SubmissionOptIns, type SubmissionValues } from 'src/types/submission-values';
 import { addChosenRelations } from 'src/utils/add-chosen-relations.util';
-import { applyListRequirements } from 'src/utils/apply-list-requirements.util';
 import { countAccepted, countAttempt } from 'src/utils/count-submission.util';
+import { describeError } from 'src/utils/describe-error.util';
 import { getPublicFormMessages } from 'src/utils/get-public-form-messages.util';
+import { loadCurrentDefinition } from 'src/utils/load-current-definition.util';
 import { loadPickerChoices } from 'src/utils/load-picker-choices.util';
 import { loadRelationOptions } from 'src/utils/load-relation-options.util';
 import { processSubmission } from 'src/utils/process-submission.util';
@@ -28,12 +32,34 @@ const json = (status: number, body: unknown) =>
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 
+// The function may run for 60 seconds; the visitor gets an answer before that.
+const ANSWER_WITHIN_MS = 52_000;
+
+// The form as it is now, with everything a submission is checked against.
+const loadForm = async (reader: Reader, published: FormDefinition) => {
+  const loader = createRelationRecordLoader(reader);
+  // A relation is checked against the records that exist now, and prices come
+  // from the records in Twenty, never from the browser.
+  const [withOptions, pickerChoices] = await Promise.all([
+    loadRelationOptions(published, loader),
+    loadPickerChoices(published, loader),
+  ]);
+  // A hidden relation may be fixed to any record that exists; a visible one only takes listed choices.
+  const definition = await loadCurrentDefinition(await addChosenRelations(withOptions, createRecordByIdLoader(reader)), {
+    lists: () => fetchLists(reader),
+    emailTypes: () => fetchEmailTypes(reader),
+  });
+
+  return { definition, pickerChoices };
+};
+
 const handler = async (event: RoutePayload) => {
   const client = new RestApiClient();
   const startedAt = Date.now();
   // A large order can reach Twenty's limit on requests: wait for it, and keep
   // time for the Consents app, which waits up to 15 seconds itself, and to undo.
   const patience = { stopWaitingAt: startedAt + 30_000 };
+  const reader = createPatientReader(client, patience);
   const api = createPatientRecordApi(createRecordApi(client), patience);
   const undoApi = createPatientRecordApi(createRecordApi(client), { stopWaitingAt: startedAt + 55_000 });
   const body = (event.body ?? {}) as {
@@ -54,20 +80,38 @@ const handler = async (event: RoutePayload) => {
   const language = toPublicFormLocale(body.language);
   const { messages } = getPublicFormMessages(language, event.headers?.['accept-language']);
   const formId = event.pathParameters?.formId;
-  const published = await fetchPublishedForm(client, formId);
+  const busy = (error: unknown) => {
+    console.error(`Reading the form failed: ${describeError(error)}`);
+
+    return json(503, { ok: false, errors: [messages.genericError] });
+  };
+  let published: FormDefinition | null;
+
+  try {
+    published = await fetchPublishedForm(reader, formId);
+  } catch (error) {
+    return busy(error);
+  }
+
+  if (published === null) {
+    return json(404, { ok: false, errors: [messages.unavailableText] });
+  }
+
   const ipAddress = event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || undefined;
 
-  if (published !== null && !(await countAttempt(kv, formId ?? '', ipAddress))) {
+  if (!(await countAttempt(kv, formId ?? '', ipAddress))) {
     return json(429, { ok: false, errors: [messages.tooManySubmissions] });
   }
 
-  // A relation is checked against the records that exist now.
-  const definition =
-    published === null ? null : await loadRelationOptions(published, createRelationRecordLoader(client));
+  let form: Awaited<ReturnType<typeof loadForm>>;
 
-  if (definition === null) {
-    return json(404, { ok: false, errors: [messages.unavailableText] });
+  try {
+    form = await loadForm(reader, published);
+  } catch (error) {
+    return busy(error);
   }
+
+  const { definition, pickerChoices } = form;
 
   const values = (
     typeof body.values === 'object' && body.values !== null ? body.values : {}
@@ -77,16 +121,10 @@ const handler = async (event: RoutePayload) => {
     typeof body.consents === 'object' && body.consents !== null ? body.consents : {}
   ) as SubmissionOptIns;
   const userAgent = event.headers?.['user-agent']?.slice(0, 500);
-  // A hidden relation may be fixed to any record that exists; a visible one only takes listed choices.
-  const checked = applyListRequirements(
-    await addChosenRelations(definition, createRecordByIdLoader(client)),
-    definition.lists.length > 0 ? await fetchLists(client) : null,
-  );
-  const result = await processSubmission(checked, values, api, messages, optIns, {
-    consentApi: { record: patiently(createConsentApi(client).record, patience) },
+  const result = await processSubmission(definition, values, api, messages, optIns, {
+    consentApi: { record: patiently(createConsentApi(client).record, { ...patience, statuses: [429, 503] }) },
     undoApi,
-    // Prices come from the records in Twenty, never from the browser.
-    pickerChoices: await loadPickerChoices(definition, createRelationRecordLoader(client)),
+    pickerChoices,
     picks: (typeof body.picks === 'object' && body.picks !== null ? body.picks : {}) as Record<string, Record<string, unknown>>,
     consents,
     language,
@@ -102,7 +140,7 @@ const handler = async (event: RoutePayload) => {
     return json(result.status, { ok: false, errors: result.errors });
   }
 
-  const redirectUrl = await startOnlinePayment(createCheckoutApi(client), definition.payment, result, language);
+  const redirectUrl = await startOnlinePayment(createCheckoutApi(client), definition.payment, result, language, startedAt + ANSWER_WITHIN_MS - Date.now());
 
   if (redirectUrl) {
     return json(200, { ok: true, redirectUrl });

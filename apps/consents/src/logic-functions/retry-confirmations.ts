@@ -10,12 +10,13 @@ import { runHourlyTasks } from 'src/utils/run-hourly-tasks.util';
 // Sends confirmation mails that could not go out before, for example because
 // Brevo's daily limit was reached. Also gives people still without a
 // preferences link one, such as those who existed before the secret was set,
-// and corrects consents whose change was missed, such as a large bulk edit.
+// corrects consents whose change was missed, such as a large bulk edit, and
+// takes people without consent off the lists that require it.
 const handler = async () => {
   const config = readAppConfigOrNull();
 
   if (!config) {
-    return { corrected: 0, linked: 0, retried: 0, sent: 0, failed: [] };
+    return { corrected: 0, left: 0, linked: 0, retried: 0, sent: 0, failed: [] };
   }
 
   const now = Date.now();

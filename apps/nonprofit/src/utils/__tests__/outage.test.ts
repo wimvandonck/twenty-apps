@@ -110,6 +110,24 @@ describe('when Twenty cannot be read or written for a moment', () => {
     ]);
   });
 
+  it('finishes a new record that points at a payment paid long ago, and leaves an old one', async () => {
+    const tables = {
+      payments: [{ id: 'p', status: 'PAID' }],
+      orders: [
+        { id: 'new', status: 'OPEN', paymentId: 'p', createdAt: '2026-05-02T10:00:00.000Z' },
+        { id: 'old', status: 'OPEN', paymentId: 'p', createdAt: '2026-01-02T10:00:00.000Z' },
+      ],
+    };
+    const records = world(tables);
+
+    records.list.mockImplementation(async (name: string, filter: string) =>
+      filter.includes('updatedAt') ? [] : ((tables as Record<string, RestRecord[]>)[name] ?? []),
+    );
+    await catchUp(records, new Date('2026-05-03T02:17:00Z'));
+    expect(tables.orders.map(({ status }) => status)).toEqual(['PAID', 'OPEN']);
+    expect(records.list).toHaveBeenCalledWith('payments', 'and(status[eq]:PAID,id[in]:["p"])');
+  });
+
   it('starts a forgotten membership on the day it was created, and leaves one without an end on purpose', async () => {
     const tables = {
       memberships: [

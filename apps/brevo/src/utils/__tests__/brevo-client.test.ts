@@ -28,6 +28,28 @@ describe('createBrevoDeps', () => {
     expect(mock).toHaveBeenCalledTimes(2);
   });
 
+  it('finds its folder past the first page, and takes an empty list a run left behind', async () => {
+    const folders = Array.from({ length: 50 }, (_, id) => ({ id, name: `Folder ${id}` }));
+    const lists = [
+      { id: 7, name: 'Klimaat', uniqueSubscribers: 0 },
+      { id: 8, name: 'Klimaat', uniqueSubscribers: 3 },
+      { id: 9, name: 'Klimaat', uniqueSubscribers: 0 },
+    ];
+    const mock = stub((url) =>
+      url.includes('/folders/60/lists')
+        ? answer(200, { lists })
+        : url.includes('/folders?')
+          ? answer(200, { folders: url.includes('offset=0') ? folders : [{ id: 60, name: 'Twenty' }] })
+          : answer(201, { id: 70 }),
+    );
+    const deps = createBrevoDeps('key', 'Twenty');
+
+    expect(await deps.createList('Klimaat', [7])).toBe(9);
+    expect(await deps.createList('Klimaat', [7, 9])).toBe(70);
+    expect(await deps.createList('Klimaat')).toBe(70);
+    expect(mock.mock.calls.filter(([url]) => url.includes('/folders?'))).toHaveLength(2);
+  });
+
   it('gives nobody for an unknown contact, and fails on anything else', async () => {
     stub(() => answer(404));
     expect(await createBrevoDeps('key', 'Twenty').getContact('a+b@x.org')).toBeNull();

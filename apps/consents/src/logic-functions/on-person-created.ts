@@ -8,10 +8,6 @@ import { retrying } from 'src/utils/retrying.util';
 // Every new person gets a personal link to the preferences page, so mails
 // can insert it as a variable.
 const handler = async (event: DatabaseEventPayload<ObjectRecordCreateEvent<{ preferencesUrl?: string | null }>>) => {
-  if (event.properties.after?.preferencesUrl) {
-    return { updated: false };
-  }
-
   const config = readAppConfigOrNull();
 
   // Until the signing secret is set; the hourly run fills in the link later.
@@ -19,11 +15,14 @@ const handler = async (event: DatabaseEventPayload<ObjectRecordCreateEvent<{ pre
     return { updated: false };
   }
 
-  await retrying(() =>
-    createRecordStore().update('people', event.recordId, {
-      preferencesUrl: buildPreferencesUrl(config.publicBaseUrl, event.recordId, config.signingSecret),
-    }),
-  );
+  const preferencesUrl = buildPreferencesUrl(config.publicBaseUrl, event.recordId, config.signingSecret);
+
+  // An import can bring along someone else's link.
+  if (event.properties.after?.preferencesUrl === preferencesUrl) {
+    return { updated: false };
+  }
+
+  await retrying(() => createRecordStore().update('people', event.recordId, { preferencesUrl }));
 
   return { updated: true };
 };

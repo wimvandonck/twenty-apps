@@ -1,5 +1,5 @@
-import { RestApiClient, RestApiClientError } from 'twenty-client-sdk/rest';
-
+import { type Reader } from 'src/twenty-client/create-patient-reader';
+import { isMissing } from 'src/twenty-client/is-missing';
 import { type FormDefinition } from 'src/types/form-definition';
 import { parseFormDefinition } from 'src/utils/parse-form-definition.util';
 
@@ -12,7 +12,7 @@ type FormResponse = {
 // The definition of a form that is published and valid, or null. Unknown,
 // unpublished and broken forms are indistinguishable to the public.
 export const fetchPublishedForm = async (
-  client: RestApiClient,
+  client: Reader,
   formId: string | undefined,
 ): Promise<FormDefinition | null> => {
   if (formId === undefined || !UUID.test(formId)) {
@@ -25,7 +25,7 @@ export const fetchPublishedForm = async (
 
     return form?.isPublished === true ? parseFormDefinition(form.definition) : null;
   } catch (error) {
-    if (error instanceof RestApiClientError && (error.status === 404 || error.status === 400)) {
+    if (isMissing(error)) {
       return null;
     }
 

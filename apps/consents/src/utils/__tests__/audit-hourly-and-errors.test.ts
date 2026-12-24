@@ -66,7 +66,7 @@ describe('runHourlyTasks (audit #7, and the retry after audit #2)', () => {
       },
     };
 
-    expect(await runHourlyTasks(recording, createMemo(), config, NOW, options)).toEqual({ corrected: 0, failed: [], linked: BACKFILL_LINKS_PER_RUN, retried: 1, sent: 1 });
+    expect(await runHourlyTasks(recording, createMemo(), config, NOW, options)).toEqual({ corrected: 0, failed: [], left: 0, linked: BACKFILL_LINKS_PER_RUN, retried: 1, sent: 1 });
     expect(order[0]).toBe('mail');
     expect(order.filter((entry) => entry === 'link')).toHaveLength(BACKFILL_LINKS_PER_RUN);
     expect(tables.consents[0].confirmationSentAt).toBe(new Date(NOW).toISOString());
@@ -75,7 +75,7 @@ describe('runHourlyTasks (audit #7, and the retry after audit #2)', () => {
   it('fills in links without Brevo', async () => {
     const { store } = seed();
 
-    expect(await runHourlyTasks(store, createMemo(), { ...config, brevoApiKey: null }, NOW, options)).toEqual({ corrected: 0, failed: [], linked: BACKFILL_LINKS_PER_RUN, retried: 0, sent: 0 });
+    expect(await runHourlyTasks(store, createMemo(), { ...config, brevoApiKey: null }, NOW, options)).toEqual({ corrected: 0, failed: [], left: 0, linked: BACKFILL_LINKS_PER_RUN, retried: 0, sent: 0 });
   });
 });
 

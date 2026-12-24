@@ -8,6 +8,8 @@ import {
 import { type SegmentDeps } from 'src/types/segment-deps';
 import { resolveRelativeDate, resolveRelativeDates, startOfDayInBelgium } from 'src/utils/resolve-relative-dates.util';
 
+const PEOPLE_PER_REQUEST = 200;
+
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // "SUM" of "amount.amountMicros" is the GraphQL field sumAmountAmountMicros.
@@ -169,9 +171,37 @@ const evaluateGroup = async (
   return match === 'ANY' ? union(sets) : intersect(sets);
 };
 
+const readsOnlyPeople = (conditions: Condition[]): boolean =>
+  conditions.every(({ type, ...rest }) =>
+    type === 'group' ? readsOnlyPeople((rest as { conditions: Condition[] }).conditions) : type === 'property',
+  );
+
+// Donations and list memberships stay behind when a person goes to the trash.
+const withoutTrashed = async (personIds: Set<string>, context: Context): Promise<Set<string>> => {
+  if (context.allPersonIds) {
+    return intersect([personIds, await context.allPersonIds]);
+  }
+
+  const ids = [...personIds];
+  const existing = new Set<string>();
+
+  for (let start = 0; start < ids.length; start += PEOPLE_PER_REQUEST) {
+    const found = await context.deps.findPersonIds({ id: { in: ids.slice(start, start + PEOPLE_PER_REQUEST) } });
+
+    found.forEach((id) => existing.add(id));
+  }
+
+  return intersect([personIds, existing]);
+};
+
 // The ids of the people who meet the definition.
 export const evaluateDefinition = async (
   definition: SegmentDefinition,
   deps: SegmentDeps,
   now: Date = new Date(),
-): Promise<Set<string>> => evaluateGroup(definition.match, definition.conditions, { deps, now });
+): Promise<Set<string>> => {
+  const context: Context = { deps, now };
+  const matched = await evaluateGroup(definition.match, definition.conditions, context);
+
+  return readsOnlyPeople(definition.conditions) ? matched : withoutTrashed(matched, context);
+};

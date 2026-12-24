@@ -11,6 +11,8 @@ type Records = {
 
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
 
+const IDS_PER_REQUEST = 50;
+
 const BEHIND_A_PAID_PAYMENT: Array<[string, string, Record<string, string>]> = [
   ['registrations', 'paymentStatus[in]:[UNPAID,NOT_REQUIRED]', { paymentStatus: 'PAID' }],
   ['memberships', 'status[eq]:PENDING', { status: 'ACTIVE' }],
@@ -37,16 +39,27 @@ export const catchUp = async (records: Records, now: Date): Promise<{ failed: nu
   const paid = new Set((await records.list('payments', `and(status[eq]:PAID,updatedAt[gte]:"${since}")`)).map(({ id }) => id));
   let failed = memberships.failed;
 
-  if (paid.size === 0) {
-    return { failed };
-  }
+  const newlyLinked = new Set<string>();
 
   // Asks for the records that are behind instead of per payment, which would
   // run into Twenty's limit on requests.
   for (const [namePlural, behind, patch] of BEHIND_A_PAID_PAYMENT) {
     const linked = await records.list(namePlural, `and(paymentId[is]:NOT_NULL,${behind})`);
+    // A new record can point at a payment that was paid long before.
+    const recent = linked.filter(({ createdAt }) => typeof createdAt === 'string' && createdAt >= since);
+    const unknown = [...new Set(recent.map(({ paymentId }) => String(paymentId)))].filter((id) => !paid.has(id));
+
+    for (let start = 0; start < unknown.length; start += IDS_PER_REQUEST) {
+      const ids = unknown.slice(start, start + IDS_PER_REQUEST).map((id) => `"${id}"`);
+      const paidEarlier = await records.list('payments', `and(status[eq]:PAID,id[in]:[${ids.join(',')}])`);
+
+      paidEarlier.forEach(({ id }) => newlyLinked.add(id));
+    }
+
+    const isPaid = ({ paymentId, createdAt }: RestRecord) =>
+      paid.has(String(paymentId)) || (newlyLinked.has(String(paymentId)) && String(createdAt) >= since);
     const result = await updateInChunks(
-      linked.filter(({ paymentId }) => paid.has(String(paymentId))),
+      linked.filter(isPaid),
       ({ id }) => records.update(namePlural, id, patch),
     );
 

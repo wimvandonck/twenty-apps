@@ -14,9 +14,8 @@ export type PreferenceUpdate = {
   memberships: Array<{ listId: string; isMember: boolean }>;
 };
 
-// What the person changed on the page. A list under an email type that ends
-// up without consent keeps its membership, so the choice comes back when
-// consent is given again.
+// What the person changed on the page. Withdrawing consent also means leaving
+// the lists under it.
 export const applyPreferences = (data: PreferenceData, posted: PostedPreferences): PreferenceUpdate => {
   const granted = new Set(posted.grantedEmailTypeIds);
   const members = new Set(posted.memberListIds);
@@ -49,6 +48,10 @@ export const applyPreferences = (data: PreferenceData, posted: PostedPreferences
 
     if (wantsConsent !== group.isGranted) {
       changes.push({ emailTypeId: id, action: wantsConsent ? 'GRANTED' : 'WITHDRAWN' });
+    }
+
+    if (group.isGranted && !wantsConsent) {
+      memberships.push(...group.lists.filter(({ isMember }) => isMember).map((list) => ({ listId: list.id, isMember: false })));
     }
 
     // With the box off the lists under it were disabled and posted nothing.

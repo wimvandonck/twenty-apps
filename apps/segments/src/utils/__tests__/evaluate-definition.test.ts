@@ -20,7 +20,9 @@ const createDeps = (overrides: Partial<SegmentDeps> = {}) => {
       requests.push(request);
       return { values: new Map(Object.entries(donations[request.aggregateField] ?? {})) };
     },
-    findPersonIds: async (filter) => (JSON.stringify(filter).includes('Brussel') ? ['an', 'dries'] : []),
+    findPersonIds: async (filter) =>
+      (filter.id as { in: string[] } | undefined)?.in.filter((id) => id !== 'trashed') ??
+      (JSON.stringify(filter).includes('Brussel') ? ['an', 'dries'] : []),
     findListMemberIds: async () => ['bram'],
     findAllPersonIds: async () => ['an', 'bram', 'charlotte', 'dries'],
     findPersonLinks: async () => new Map([['an', 'acme'], ['bram', 'acme'], ['charlotte', 'globex']]),
@@ -50,6 +52,26 @@ describe('evaluateDefinition', () => {
     );
 
     expect(sorted(result)).toEqual(['an', 'bram', 'charlotte']);
+  });
+
+  it('leaves out people in the trash whose memberships and donations are still there', async () => {
+    const { deps } = createDeps({
+      findListMemberIds: async () => ['bram', 'trashed'],
+      groupRelated: async () => ({ values: new Map([['an', 1], ['trashed', 1]]) }),
+    });
+    const result = await evaluateDefinition(
+      {
+        match: 'ANY',
+        conditions: [
+          { type: 'list', listId: 'l' },
+          { type: 'related', object: 'donations', relation: 'donor' },
+        ],
+      },
+      deps,
+      NOW,
+    );
+
+    expect(sorted(result)).toEqual(['an', 'bram']);
   });
 
   it('compares sums of amounts in whole euros', async () => {

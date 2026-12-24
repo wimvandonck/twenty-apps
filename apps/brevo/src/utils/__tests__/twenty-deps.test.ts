@@ -23,6 +23,24 @@ const client = (answers: Record<string, unknown>) => {
 const consents = { data: { consents: [{ id: 'c1', emailTypeId: 'news', status: 'GRANTED' }] } };
 
 describe('createTwentyDeps', () => {
+  it('lets one withdrawn consent count over a granted one of the same type', async () => {
+    const row = (id: string, emailTypeId: string, status: string) => ({ id, personId: 'ann', emailTypeId, status });
+    const rows = [row('1', 'news', 'GRANTED'), row('2', 'news', 'WITHDRAWN'), row('3', 'acts', 'PENDING'), row('4', 'acts', 'GRANTED')];
+    const get = vi.fn(async (path: string) =>
+      path.includes('emailTypes')
+        ? { data: { emailTypes: [{ id: 'news', name: 'Nieuwsbrief' }, { id: 'acts', name: 'Acties' }] } }
+        : { data: { consents: rows } },
+    );
+    const deps = createTwentyDeps({ get } as unknown as RestApiClient);
+    const expected = [
+      { emailTypeId: 'news', emailTypeName: 'Nieuwsbrief', isGranted: false },
+      { emailTypeId: 'acts', emailTypeName: 'Acties', isGranted: true },
+    ];
+
+    expect(await deps.getConsents('ann')).toEqual(expected);
+    expect((await deps.getConsentsByPerson()).get('ann')).toEqual(expected);
+  });
+
   it('gives nobody for a person that does not exist', async () => {
     expect(await client({ '/rest/people/gone': failure(404) }).deps.getPerson('gone')).toBeNull();
     expect(

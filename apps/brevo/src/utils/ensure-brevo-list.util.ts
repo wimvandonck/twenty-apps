@@ -10,7 +10,11 @@ export const ensureBrevoList = async (twenty: TwentyDeps, brevo: BrevoDeps, list
   }
 
   const readSaved = async () => (await twenty.getList(list.id))?.brevoListId ?? null;
-  const brevoListId = await brevo.createList(list.name || 'Twenty list');
+  const name = list.name || 'Twenty list';
+  const others = (await twenty.getLists()).filter(({ id }) => id !== list.id);
+  // Two lists of one name must not end up sharing a Brevo list.
+  const isOnlyOne = others.every((other) => (other.name || 'Twenty list') !== name);
+  const brevoListId = await brevo.createList(name, isOnlyOne ? others.flatMap((other) => other.brevoListId ?? []) : undefined);
   let saved = await readSaved();
 
   if (saved === null) {

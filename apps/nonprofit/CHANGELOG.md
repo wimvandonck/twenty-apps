@@ -11,6 +11,7 @@ All notable changes to this application are documented in this file.
 - A record that can't be updated no longer keeps the other records of its payment from following the payment status, and the update is tried again
 - The nightly run finishes memberships and paid payments of the last two days that were left behind, and waits when Twenty's limit on requests is reached
 - A membership whose type is chosen after it was created gets its end date and amount too. Before, it never expired
+- The nightly run also finishes records of the last two days that were linked to a payment paid earlier
 - The nightly run also finishes registrations that were still "not required" when their payment was paid
 
 ## 0.2.0

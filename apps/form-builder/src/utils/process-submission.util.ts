@@ -16,11 +16,22 @@ import { buildConsentChanges } from 'src/utils/build-consent-changes.util';
 import { buildPickerLines, MAX_LINES_PER_SUBMISSION } from 'src/utils/build-picker-lines.util';
 import { computeTotal } from 'src/utils/compute-total.util';
 import { describeError } from 'src/utils/describe-error.util';
+import { buildDuplicateFilters } from 'src/utils/build-duplicate-filters.util';
 import { buildMatchFilter } from 'src/utils/build-match-filter.util';
 import { buildRecordData } from 'src/utils/build-record-data.util';
+import { isDuplicateRefusal } from 'src/utils/is-duplicate-refusal.util';
+import { isEmailRefusal } from 'src/utils/is-email-refusal.util';
 import { isPhoneRefusal } from 'src/utils/is-phone-refusal.util';
 import { keepEmptyFields } from 'src/utils/keep-empty-fields.util';
 import { sortRecordsByLinks } from 'src/utils/sort-records-by-links.util';
+
+type MatchedRecord = {
+  record: FormRecord;
+  id: string;
+  data: Record<string, unknown>;
+  // Found by something other than an email address.
+  isUnproven: boolean;
+};
 
 export type SubmissionOptions = {
   // Records consents; without it, consent boxes are ignored.
@@ -111,7 +122,44 @@ export const processSubmission = async (
   let paymentId: string | undefined;
   const createdKeys = new Set<string>();
   const created: Array<{ objectNamePlural: string; id: string }> = [];
-  const matched: Array<{ record: FormRecord; id: string; data: Record<string, unknown> }> = [];
+  const matched: MatchedRecord[] = [];
+  // Twenty keeps an email address or a company's domain unique. A record it
+  // refuses for that is somebody it knows already, so it becomes a match, of
+  // which only the empty fields are filled.
+  const createOrMatch = async (record: FormRecord, data: Record<string, unknown>) => {
+    try {
+      const id = await api.create(record.objectNamePlural, data);
+
+      createdKeys.add(record.key);
+      created.push({ objectNamePlural: record.objectNamePlural, id });
+
+      return id;
+    } catch (error) {
+      if (!isDuplicateRefusal(error)) {
+        throw error;
+      }
+
+      for (const { type, filter } of buildDuplicateFilters(record, data)) {
+        const id = await api.findIdByFilter(record.objectNamePlural, filter);
+
+        if (id !== null) {
+          const totals = (definition.payment?.totalFields ?? []).filter(({ recordKey }) => recordKey === record.key);
+
+          matched.push({
+            record: { ...record, overwrite: false },
+            id,
+            // An order that exists already may have been paid.
+            data: Object.fromEntries(Object.entries(data).filter(([name]) => !totals.some(({ fieldName }) => fieldName === name))),
+            isUnproven: type !== 'EMAILS',
+          });
+
+          return id;
+        }
+      }
+
+      throw error;
+    }
+  };
   const updated: Array<{ objectNamePlural: string; id: string; before: Record<string, unknown> }> = [];
 
   try {
@@ -129,14 +177,15 @@ export const processSubmission = async (
         filter === null ? null : await api.findIdByFilter(record.objectNamePlural, filter);
 
       if (existingId !== null) {
-        matched.push({ record, id: existingId, data });
+        matched.push({
+          record,
+          id: existingId,
+          data,
+          isUnproven: record.fields.some(({ name, type }) => name === record.matchFieldName && type !== 'EMAILS'),
+        });
         recordIds.set(record.key, existingId);
       } else {
-        const id = await api.create(record.objectNamePlural, data);
-
-        recordIds.set(record.key, id);
-        createdKeys.add(record.key);
-        created.push({ objectNamePlural: record.objectNamePlural, id });
+        recordIds.set(record.key, await createOrMatch(record, data));
       }
     }
 
@@ -155,7 +204,7 @@ export const processSubmission = async (
         const record = definition.records.find(({ key }) => key === link.recordKey);
         const id = record && recordIds.get(record.key);
 
-        if (record && id) {
+        if (record && id && createdKeys.has(record.key)) {
           await api.update(record.objectNamePlural, id, { [link.joinColumnName]: paymentId });
         }
       }
@@ -246,7 +295,25 @@ export const processSubmission = async (
           id,
           before: Object.fromEntries(Object.keys(changes).map((name) => [name, existing[name] ?? null])),
         });
-        await api.update(record.objectNamePlural, id, changes);
+
+        try {
+          await api.update(record.objectNamePlural, id, changes);
+        } catch (error) {
+          if (!isDuplicateRefusal(error)) {
+            throw error;
+          }
+
+          // Another record has this email or web address, so it stays there.
+          const others = Object.fromEntries(
+            Object.entries(changes).filter(
+              ([name]) => !record.fields.some((field) => field.name === name && (field.type === 'EMAILS' || field.type === 'LINKS')),
+            ),
+          );
+
+          if (Object.keys(others).length > 0) {
+            await api.update(record.objectNamePlural, id, others);
+          }
+        }
       }
     }
 
@@ -278,19 +345,22 @@ export const processSubmission = async (
       });
     }
 
-    const phones = isPhoneRefusal(error)
-      ? built.flatMap(({ record, data }) => record.fields.filter(({ name, type, hidden }) => type === 'PHONES' && !hidden && data[name] !== undefined))
-      : [];
+    const refused = isPhoneRefusal(error)
+      ? { type: 'PHONES', message: messages.invalidPhone }
+      : isEmailRefusal(error)
+        ? { type: 'EMAILS', message: messages.invalidEmail }
+        : null;
+    const fields = built.flatMap(({ record, data }) =>
+      record.fields.filter(({ name, type, hidden }) => type === refused?.type && !hidden && data[name] !== undefined),
+    );
 
-    return phones.length > 0
-      ? { ok: false, status: 422, errors: phones.map(({ label }) => messages.invalidPhone.replace('{label}', label)) }
+    return refused && fields.length > 0
+      ? { ok: false, status: 422, errors: fields.map(({ label }) => refused.message.replace('{label}', label)) }
       : { ok: false, status: 500, errors: [messages.genericError] };
   }
 
   const isPayerUnproven = matched.some(
-    ({ record }) =>
-      record.key === definition.payment?.payerRecordKey &&
-      record.fields.some(({ name, type }) => name === record.matchFieldName && type !== 'EMAILS'),
+    ({ record, isUnproven }) => isUnproven && record.key === definition.payment?.payerRecordKey,
   );
 
   return paymentId

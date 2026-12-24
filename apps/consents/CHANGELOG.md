@@ -21,7 +21,12 @@ All notable changes to this application are documented in this file.
 - A change dated in the future counts from the moment it was created, so a later withdrawal stands
 - After a new signing secret, the preferences links already on people are renewed
 - Waiting confirmation mails go out a few at a time and the hourly run waits when Twenty's limit on requests is reached; before, a longer queue could end without any mail sent
-- The manual warns that Twenty's own campaigns do not look at consent
+- Only people with a granted consent stay on a list with a required email type, because Twenty's own campaigns do not look at consent. Who withdraws leaves those lists, who signs up through a form joins once they confirm, and every hour the app takes off whoever is left without consent. This also applies to members from before this version
+- Someone with several consents for one email type, as after merging two people, counts as withdrawn as soon as one of them is; before, an unsubscribe could leave the other one granted
+- A consent change that is filled in or corrected later counts, and one without an action is ignored
+- A consent gets the date of the change that decides its status, not of the moment the app read it
+- Someone who got another person's preferences link through an import or a merge gets their own back
+- The preferences page shows an email type that is no longer active to people who gave consent for it
 
 ## 0.1.0
 

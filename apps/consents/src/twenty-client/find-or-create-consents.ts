@@ -1,19 +1,21 @@
+import { fetchPersonConsents } from 'src/twenty-client/fetch-person-consents';
 import { type ConsentRecord } from 'src/types/consent-record';
 import { type RecordStore } from 'src/types/record-store';
 import { personName } from 'src/utils/person-name.util';
 import { toConsentRecord } from 'src/utils/to-consent-record.util';
 
-// The consent of a person for an email type. Twenty has no unique key over
-// two fields, so the app looks before it creates and checks after.
-export const findOrCreateConsent = async (
+// The consents of a person for an email type, at least one. Twenty has no
+// unique key over two fields, so the app looks before it creates and checks
+// after.
+export const findOrCreateConsents = async (
   store: RecordStore,
   personId: string,
   emailTypeId: string,
-): Promise<ConsentRecord> => {
-  const [existing] = await store.find('consents', { personId, emailTypeId }, { limit: 1 });
+): Promise<[ConsentRecord, ...ConsentRecord[]]> => {
+  const [first, ...others] = await fetchPersonConsents(store, personId, emailTypeId);
 
-  if (existing) {
-    return toConsentRecord(existing);
+  if (first) {
+    return [first, ...others];
   }
 
   const [person, emailType] = await Promise.all([
@@ -26,17 +28,13 @@ export const findOrCreateConsent = async (
 
   const created = await store.create('consents', { personId, emailTypeId, name, status: null });
   // Two requests at the same moment can both create one; the oldest wins.
-  const [oldest] = await store.find(
-    'consents',
-    { personId, emailTypeId },
-    { orderBy: { field: 'createdAt', direction: 'asc' }, limit: 1 },
-  );
+  const [oldest] = await fetchPersonConsents(store, personId, emailTypeId);
 
   if (oldest && oldest.id !== created.id) {
     await store.remove('consents', created.id);
 
-    return toConsentRecord(oldest);
+    return [oldest];
   }
 
-  return toConsentRecord(created);
+  return [toConsentRecord(created)];
 };

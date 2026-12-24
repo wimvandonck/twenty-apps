@@ -23,7 +23,19 @@ The status of a consent is always the status its changes lead to. When someone c
 
 When many consents change at once, by a bulk edit or an import, Twenty may not run the app for each of them right away. Every hour the app goes over the consents and changes that are new and corrects the ones that are behind. A withdrawal always wins there. After a large bulk withdrawal, wait until the consents show their withdrawal date before you send a mail.
 
-> **Sending from Twenty itself:** Twenty's own campaigns go to every member of a list and do not look at consent. Someone who withdraws, or who has not confirmed yet, stays a member of the list, so the choice of topic comes back with the consent. The Brevo sync app does look at consent. Send the mails that need consent through Brevo, or filter the list on granted consents first.
+Someone can have several consents for one email type, for example after merging two people. They count as withdrawn as soon as one of them is. A choice on the preferences page, a confirmation or an unsubscribe goes on all of them. When you change the status by hand, change each of them.
+
+# Lists that require consent
+
+Twenty's own campaigns go to every member of a list and do not look at consent. So the app keeps the members of a list with a **Required email type** to people with a granted consent for it:
+
+- Someone who withdraws, or whose consent is deleted, leaves those lists. They don't come back by consenting again: they choose their topics again on the preferences page or in a form.
+- Someone who joins without consent, through a form, by hand or by an import, is taken off again. When they give or confirm their consent within 30 days, the app puts them on the list.
+- Every hour the app goes over all these lists and takes off whoever is left without consent.
+
+> **Before you set a required email type on a list that already has members**, record their consents first, for example by importing them. Within the hour everyone without a granted consent leaves the list. Their memberships go to Twenty's trash.
+
+A list without a required email type keeps all its members. Send only mails that need no consent to such a list.
 
 On **lists** the app adds **Show on preferences page** and **Required email type**. On **people** it adds their **Consents** and a **Preferences link**.
 
@@ -81,12 +93,12 @@ Every person gets a personal link, `/s/consents/preferences?token=…`, in their
 
 The page has two parts:
 
-- **Permission**: every active email type, to switch on or off. A change here counts at once and is logged with the page as its source, since only the person can open their link.
-- **Topics**: the lists marked **Show on preferences page**, under the email type they require. Lists under an email type that is off are greyed out and keep their membership, so the choice comes back with the consent.
+- **Permission**: every active email type, to switch on or off. An inactive one only shows to people who gave consent for it, so they can still take it back. A change here counts at once and is logged with the page as its source, since only the person can open their link.
+- **Topics**: the lists marked **Show on preferences page**, under the email type they require. Lists under an email type that is off are greyed out. Switching an email type off also leaves the lists under it.
 
 Saving changes only what the person changed on the page in front of them. A page left open for a while does not undo choices made since, elsewhere or by an unsubscribe.
 
-Links are signed with the signing secret. Changing the secret makes every link sent so far stop working; the hourly run then renews the **Preferences link** of people who had one.
+Links are signed with the signing secret. Changing the secret makes every link sent so far stop working; the hourly run then renews the **Preferences link** of people who had one. The app puts the link back when an import, a merge or an edit gives someone another one.
 
 # Settings
 
