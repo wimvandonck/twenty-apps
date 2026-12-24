@@ -253,7 +253,7 @@ describe('saving a preferences page that is out of date (audit #6)', () => {
     });
     expect(applyPreferences(data, { grantedEmailTypeIds: [], memberListIds: [], shown })).toEqual({
       changes: [{ emailTypeId: 'news', action: 'WITHDRAWN' }],
-      memberships: [],
+      memberships: [{ listId: 'walks', isMember: false }],
     });
   });
 

@@ -47,7 +47,10 @@ describe('applyPreferences', () => {
         { emailTypeId: 'news', action: 'WITHDRAWN' },
         { emailTypeId: 'events', action: 'GRANTED' },
       ],
-      memberships: [{ listId: 'misc', isMember: true }],
+      memberships: [
+        { listId: 'climate', isMember: false },
+        { listId: 'misc', isMember: true },
+      ],
     });
   });
 

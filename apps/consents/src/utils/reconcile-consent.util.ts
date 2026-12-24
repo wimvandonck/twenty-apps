@@ -4,6 +4,7 @@ import { type AppConfig } from 'src/types/app-config';
 import { type RecordStore } from 'src/types/record-store';
 import { applyStatus } from 'src/utils/apply-status.util';
 import { confirmationUrlFor } from 'src/utils/confirmation-url-for.util';
+import { decidedAt } from 'src/utils/decided-at.util';
 import { deriveStatus } from 'src/utils/derive-status.util';
 import { toConsentRecord } from 'src/utils/to-consent-record.util';
 
@@ -27,7 +28,7 @@ export const reconcileConsent = async (store: RecordStore, config: AppConfig, co
   const patch = applyStatus(
     consent,
     status,
-    new Date(now).toISOString(),
+    decidedAt(changes, now),
     status === 'PENDING' ? (consent.confirmationUrl ?? confirmationUrlFor(changes, config, now)) : null,
   );
 

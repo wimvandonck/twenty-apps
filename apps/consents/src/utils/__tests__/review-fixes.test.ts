@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryRecordStore } from 'src/twenty-client/__tests__/memory-record-store';
 import { fetchChanges } from 'src/twenty-client/fetch-changes';
 import { completePendingConsents, fetchUnsentConsents } from 'src/twenty-client/fetch-pending-consents';
-import { findOrCreateConsent } from 'src/twenty-client/find-or-create-consent';
+import { findOrCreateConsents } from 'src/twenty-client/find-or-create-consents';
 import { type AppConfig } from 'src/types/app-config';
 import { type RecordStore } from 'src/types/record-store';
 import { deriveStatus } from 'src/utils/derive-status.util';
@@ -87,7 +87,7 @@ describe('fetchChanges on a long history (review #4)', () => {
   });
 });
 
-describe('findOrCreateConsent under concurrency (review #5)', () => {
+describe('findOrCreateConsents under concurrency (review #5)', () => {
   it('keeps the oldest consent when two requests create one at the same time', async () => {
     const { store, tables } = createMemoryRecordStore({
       consents: [{ id: 'first', personId: 'ann', emailTypeId: 'news', status: null, createdAt: '2027-01-01T00:00:00.000Z' }],
@@ -103,7 +103,7 @@ describe('findOrCreateConsent under concurrency (review #5)', () => {
       },
     };
 
-    const consent = await findOrCreateConsent(staleStore, 'ann', 'news');
+    const [consent] = await findOrCreateConsents(staleStore, 'ann', 'news');
 
     expect(consent.id).toBe('first');
     expect(tables.consents.map((record) => record.id)).toEqual(['first']);

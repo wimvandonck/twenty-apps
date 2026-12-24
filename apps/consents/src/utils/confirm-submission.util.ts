@@ -1,4 +1,5 @@
 import { createConsentChange } from 'src/twenty-client/create-consent-change';
+import { fetchPersonConsents } from 'src/twenty-client/fetch-person-consents';
 import { fetchLatestDecidingChange } from 'src/twenty-client/fetch-latest-deciding-change';
 import { fetchSubmissionConsents } from 'src/twenty-client/fetch-submission-consents';
 import { type AppConfig } from 'src/types/app-config';
@@ -9,7 +10,7 @@ import { compareChanges } from 'src/utils/change-time.util';
 import { reconcileConsent } from 'src/utils/reconcile-consent.util';
 import { verifyToken } from 'src/utils/verify-token.util';
 
-export type ConfirmResult = { ok: true; personId: string; emailTypeNames: string[] } | { ok: false };
+export type ConfirmResult = { ok: true; personId: string; emailTypeIds: string[]; emailTypeNames: string[] } | { ok: false };
 
 // What a submission's link can still do for one of its consents. It confirms
 // only a request that nothing has decided since: after a confirmation, grant
@@ -19,6 +20,7 @@ const linkStateFor = async (
   store: RecordStore,
   consent: ConsentRecord,
   submissionId: string,
+  others: ConsentRecord[],
 ): Promise<'open' | 'confirmed' | 'used'> => {
   const [deciding, requests] = await Promise.all([
     fetchLatestDecidingChange(store, consent.id),
@@ -33,11 +35,22 @@ const linkStateFor = async (
   const request = requests[0] ?? (single?.action === 'REQUESTED' && single.consentId === consent.id ? single : null);
 
   if (consent.status === 'PENDING' && request && (!deciding || compareChanges(request, deciding) > 0)) {
+    // Withdrawn since on another consent of the same person for this type.
+    for (const other of others.filter(({ status }) => status === 'WITHDRAWN')) {
+      const withdrawal = await fetchLatestDecidingChange(store, other.id);
+
+      if (!withdrawal || compareChanges(withdrawal, request) > 0) {
+        return 'used';
+      }
+    }
+
     return 'open';
   }
 
   // Any link of a request on a consent that is granted now shows the confirmed page.
-  return consent.status === 'GRANTED' && (request || (deciding?.action === 'CONFIRMED' && deciding.submissionId === submissionId))
+  const isWithdrawnElsewhere = others.some(({ status }) => status === 'WITHDRAWN');
+
+  return consent.status === 'GRANTED' && !isWithdrawnElsewhere && (request || (deciding?.action === 'CONFIRMED' && deciding.submissionId === submissionId))
     ? 'confirmed'
     : 'used';
 };
@@ -62,17 +75,23 @@ export const confirmSubmission = async (
   const confirmed: ConsentRecord[] = [];
 
   for (const consent of consents) {
-    const state = await linkStateFor(store, consent, payload.submissionId);
+    const others = (await fetchPersonConsents(store, consent.personId, consent.emailTypeId)).filter(({ id }) => id !== consent.id);
+    const state = await linkStateFor(store, consent, payload.submissionId, others);
 
     if (state === 'open') {
-      await createConsentChange(store, consent.id, {
-        action: 'CONFIRMED',
-        source: 'FORM',
-        occurredAt: new Date(now).toISOString(),
-        submissionId: payload.submissionId,
-        ...context,
-      });
-      await reconcileConsent(store, config, consent.id, now);
+      // The person's other consents for this type follow, or an older
+      // withdrawal there would still count. The one with the link goes last, so
+      // a second try has the same work to do.
+      for (const { id } of [...others.filter(({ status }) => status !== 'GRANTED'), consent]) {
+        await createConsentChange(store, id, {
+          action: 'CONFIRMED',
+          source: 'FORM',
+          occurredAt: new Date(now).toISOString(),
+          submissionId: payload.submissionId,
+          ...context,
+        });
+        await reconcileConsent(store, config, id, now);
+      }
     }
 
     if (state !== 'used') {
@@ -89,6 +108,7 @@ export const confirmSubmission = async (
   return {
     ok: true,
     personId: confirmed[0].personId,
+    emailTypeIds: confirmed.map(({ emailTypeId }) => emailTypeId),
     emailTypeNames: emailTypes.map((type) => (typeof type?.name === 'string' ? type.name : '')).filter(Boolean),
   };
 };

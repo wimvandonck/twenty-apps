@@ -6,6 +6,7 @@ import { type RecordStore } from 'src/types/record-store';
 import { backfillPreferenceLinks } from 'src/utils/backfill-preference-links.util';
 import { catchUpConsents } from 'src/utils/catch-up-consents.util';
 import { groupPendingForRetry } from 'src/utils/group-pending-for-retry.util';
+import { settleAllLists } from 'src/utils/list-consent.util';
 import { relinkPreferences } from 'src/utils/relink-preferences.util';
 import { sendConfirmation } from 'src/utils/send-confirmation.util';
 
@@ -43,7 +44,8 @@ const sendWaitingMails = async (store: RecordStore, config: AppConfig, now: numb
 };
 
 // Corrects consents a function missed, sends the waiting confirmation mails,
-// then sees to the preferences links. Withdrawals and mails come first, and
+// takes people without consent off the lists that require it, then sees to the
+// preferences links. Withdrawals and mails come first, and
 // one part that fails does not hold back the next.
 export const runHourlyTasks = async (
   store: RecordStore,
@@ -51,7 +53,7 @@ export const runHourlyTasks = async (
   config: AppConfig,
   now: number,
   options: Options,
-): Promise<{ corrected: number; linked: number; retried: number; sent: number; failed: string[] }> => {
+): Promise<{ corrected: number; left: number; linked: number; retried: number; sent: number; failed: string[] }> => {
   const failed: string[] = [];
   const part = async <T>(name: string, run: () => Promise<T>, otherwise: T): Promise<T> => {
     try {
@@ -68,6 +70,7 @@ export const runHourlyTasks = async (
   const halfway = now + (options.stopAt - now) / 2;
   const corrected = await part('correcting consents', () => catchUpConsents(store, memo, config, now, { ...options, stopAt: halfway }), 0);
   const mails = await part('sending mails', () => sendWaitingMails(store, config, now, options), { retried: 0, sent: 0 });
+  const left = await part('taking people off lists', () => settleAllLists(store, memo, now, options), 0);
   const added = await part('adding links', () => backfillPreferenceLinks(store, config, BACKFILL_LINKS_PER_RUN), 0);
   const renewed = await part(
     'renewing links',
@@ -75,5 +78,5 @@ export const runHourlyTasks = async (
     0,
   );
 
-  return { corrected, linked: added + renewed, ...mails, failed };
+  return { corrected, left, linked: added + renewed, ...mails, failed };
 };
