@@ -8,6 +8,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // Whole numbers stay exact up to here; an amount is stored in millionths.
 const MAX_NUMBER = Number.MAX_SAFE_INTEGER;
 const MAX_AMOUNT = 1_000_000_000;
+const PHONE = /^\+?[\d\s()./-]+$/;
+const MIN_PHONE_DIGITS = 7;
+const LOCAL_PHONE_COUNTRY = 'BE';
 const WEB_ADDRESS = /^https?:\/\//i;
 const DOMAIN = /^[^\s/:?#@]+(\.[^\s/:?#@]+)+([:/?#]\S*)?$/;
 
@@ -42,6 +45,21 @@ const toWebAddress = (text: string): string | null => {
   const address = WEB_ADDRESS.test(text) ? text : DOMAIN.test(text) ? `https://${text}` : null;
 
   return address !== null && !/\s/.test(address) && URL.canParse(address) ? address : null;
+};
+
+// A phone number the way Twenty takes it. It works out the country from a
+// number that starts with + and refuses one without unless the country comes
+// with it, so a number typed the local way is taken as a Belgian one.
+const toPhone = (text: string): Record<string, string> | null => {
+  const number = text.replace(/^00/, '+');
+
+  if (!PHONE.test(number) || (number.match(/\d/g) ?? []).length < MIN_PHONE_DIGITS) {
+    return null;
+  }
+
+  return number.startsWith('+')
+    ? { primaryPhoneNumber: number }
+    : { primaryPhoneNumber: number, primaryPhoneCountryCode: LOCAL_PHONE_COUNTRY };
 };
 
 // Converts one posted value into the shape Twenty stores for the field type.
@@ -98,8 +116,13 @@ export const toFieldValue = (field: FormField, raw: unknown): FieldValue => {
       return EMAIL.test(text)
         ? valid({ primaryEmail: text.toLowerCase() })
         : invalid('invalidEmail');
-    case 'PHONES':
-      return text === '' ? EMPTY : valid({ primaryPhoneNumber: text });
+    case 'PHONES': {
+      if (text === '') return EMPTY;
+
+      const phone = toPhone(text);
+
+      return phone === null ? invalid('invalidPhone') : valid(phone);
+    }
     case 'LINKS': {
       if (text === '') return EMPTY;
 

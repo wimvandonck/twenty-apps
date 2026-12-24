@@ -34,12 +34,7 @@ export const syncPerson = async (twenty: TwentyDeps, brevo: BrevoDeps, personId:
       return { synced: false };
     }
 
-    const brevoListIds: number[] = [];
-
-    for (const list of wanted.lists) {
-      brevoListIds.push(await ensureBrevoList(twenty, brevo, list));
-    }
-
+    const brevoListIds = wanted.lists.flatMap(({ brevoListId }) => (brevoListId === null ? [] : [brevoListId]));
     const surplus = surplusInBrevo(
       contact,
       { attributes: wanted.attributes, brevoListIds },
@@ -48,7 +43,8 @@ export const syncPerson = async (twenty: TwentyDeps, brevo: BrevoDeps, personId:
     );
     const consents = { ...Object.fromEntries(surplus.attributes.map((name) => [name, false])), ...wanted.attributes };
 
-    // Leaving comes first: it must not wait for a contact Brevo refuses.
+    // Leaving and the consents come first: they must not wait for a contact
+    // or a list Brevo refuses.
     for (const brevoListId of surplus.brevoListIds) {
       await brevo.removeFromList(brevoListId, [email]);
     }
@@ -57,7 +53,7 @@ export const syncPerson = async (twenty: TwentyDeps, brevo: BrevoDeps, personId:
       await brevo.ensureAttribute(attribute, 'boolean');
     }
 
-    const upsert = buildContactUpsert({ ...person, email, consents, listIds: brevoListIds });
+    const upsert = buildContactUpsert({ ...person, email, consents, listIds: [] });
 
     // An account in another language names these differently.
     for (const attribute of ['FIRSTNAME', 'LASTNAME', PREFERENCES_URL_ATTRIBUTE]) {
@@ -68,9 +64,27 @@ export const syncPerson = async (twenty: TwentyDeps, brevo: BrevoDeps, personId:
 
     await brevo.upsertContact(upsert);
 
+    let refused: unknown = null;
+
+    for (const list of wanted.lists) {
+      try {
+        const brevoListId = await ensureBrevoList(twenty, brevo, list);
+
+        if (!contact?.listIds.includes(brevoListId)) {
+          await brevo.upsertContact({ email, listIds: [brevoListId], updateEnabled: true });
+        }
+      } catch (error) {
+        refused ??= error;
+      }
+    }
+
     const after = await read();
 
     if (JSON.stringify(after) === JSON.stringify(current)) {
+      if (refused !== null) {
+        throw refused;
+      }
+
       return { synced: true };
     }
 

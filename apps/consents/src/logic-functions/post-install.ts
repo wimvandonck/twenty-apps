@@ -1,5 +1,6 @@
 import { definePostInstallLogicFunction } from 'twenty-sdk/define';
 
+import { createPatientStore } from 'src/twenty-client/create-patient-store';
 import { createRecordStore } from 'src/twenty-client/create-record-store';
 import { backfillPreferenceLinks } from 'src/utils/backfill-preference-links.util';
 import { readAppConfigOrNull } from 'src/utils/read-app-config.util';
@@ -19,6 +20,6 @@ export default definePostInstallLogicFunction({
       return { updated: 0, skipped: 'no signing secret yet' };
     }
 
-    return { updated: await backfillPreferenceLinks(createRecordStore(), config) };
+    return { updated: await backfillPreferenceLinks(createPatientStore(createRecordStore(), { stopWaitingAt: Date.now() + 840_000 }), config) };
   },
 });

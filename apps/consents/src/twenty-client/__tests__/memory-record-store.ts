@@ -13,7 +13,7 @@ export const createMemoryRecordStore = (seed: Record<string, StoredRecord[]> = {
     find: async (name, where, options) => {
       let rows = table(name).filter((row) =>
         Object.entries(where).every(([key, value]) =>
-          value === null ? row[key] === null || row[key] === undefined || row[key] === '' : row[key] === value,
+          Array.isArray(value) ? value.includes(String(row[key])) : value === null ? row[key] === null || row[key] === undefined || row[key] === '' : row[key] === value,
         ),
       );
 
@@ -25,6 +25,15 @@ export const createMemoryRecordStore = (seed: Record<string, StoredRecord[]> = {
       }
 
       return rows.slice(0, options?.limit ?? rows.length).map((row) => ({ ...row }));
+    },
+    page: async (name, { orderBy, until, after, limit }) => {
+      const keyOf = (row: StoredRecord) => `${String(row[orderBy] ?? '')}|${row.id}`;
+      const rows = table(name)
+        .filter((row) => String(row[orderBy] ?? '') <= until && (after === null || keyOf(row) > after))
+        .sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : 1));
+      const records = rows.slice(0, limit).map((row) => ({ ...row }));
+
+      return { records, endCursor: records.length > 0 ? keyOf(records[records.length - 1]) : null, hasNextPage: rows.length > limit };
     },
     findOne: async (name, id) => {
       const row = table(name).find((candidate) => candidate.id === id);

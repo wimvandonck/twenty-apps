@@ -22,6 +22,18 @@ export const operatorsFor = (type: string): PropertyOperator[] => {
   return [];
 };
 
+// Characters that stand for any text in ilike are meant as themselves.
+const escapePattern = (value: string) => value.replace(/[\\%_]/g, '\\$&');
+
+// The day after a day or an "@today" date, or null for anything else.
+const dayAfter = (value: string): string | null => {
+  if (/^@today([+-]\d+[dwMy])*$/.test(value)) return `${value}+1d`;
+
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(value) : NaN;
+
+  return Number.isNaN(day) ? null : new Date(day + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+};
+
 export const needsValue = (operator: PropertyOperator) => operator !== 'IS_EMPTY' && operator !== 'IS_NOT_EMPTY';
 
 // Builds Twenty's GraphQL filter for one condition on a person's own field.
@@ -40,18 +52,23 @@ export const buildPropertyFilter = (
   if (type === 'MULTI_SELECT') return wrap({ containsAny: [value] });
 
   const typed: unknown =
-    type === 'NUMBER' ? Number(value) : type === 'BOOLEAN' ? value === 'true' : value;
+    type === 'NUMBER' ? Number(value.trim().replace(',', '.')) : type === 'BOOLEAN' ? value === 'true' : value;
 
   switch (operator) {
     case 'CONTAINS':
-      return wrap({ ilike: `%${value}%` });
+      return wrap({ ilike: `%${escapePattern(value)}%` });
     case 'IS':
-      return wrap(TEXT_TYPES.includes(type) ? { ilike: value } : { eq: typed });
+      return wrap(TEXT_TYPES.includes(type) ? { ilike: escapePattern(value) } : { eq: typed });
     case 'IS_NOT':
       return wrap({ neq: typed });
     case 'GTE':
       return wrap({ gte: typed });
-    case 'LTE':
-      return wrap({ lte: typed });
+    case 'LTE': {
+      // In a field with a time a day alone means its midnight, which would
+      // leave out the day itself.
+      const nextDay = type === 'DATE_TIME' ? dayAfter(value.trim()) : null;
+
+      return wrap(nextDay ? { lt: nextDay } : { lte: typed });
+    }
   }
 };

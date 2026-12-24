@@ -3,6 +3,7 @@ import { applyConsent } from 'src/utils/apply-consent.util';
 import { computeListChanges } from 'src/utils/compute-list-changes.util';
 import { evaluateDefinition } from 'src/utils/evaluate-definition.util';
 import { isRateLimited, isTransientError } from 'src/utils/is-rate-limited.util';
+import { belongsToOtherList, readMatchedPeople } from 'src/utils/matched-people.util';
 import { parseDefinition } from 'src/utils/parse-definition.util';
 
 const BATCH_SIZE = 60;
@@ -16,10 +17,9 @@ export type RecalculateResult = {
   failed?: number;
   waiting?: number;
   error?: string;
+  // The same calculation can succeed a little later.
+  isTransient?: boolean;
 };
-
-const toIdSet = (value: unknown): Set<string> =>
-  new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []);
 
 // Calculates one segment and brings its list up to date.
 export const recalculateSegment = async (
@@ -44,7 +44,11 @@ export const recalculateSegment = async (
   }
 
   const isStatic = segment.mode === 'STATIC';
-  const startsOver = isNewList || (isStatic && !isContinuing);
+  const before = readMatchedPeople(segment.matchedPersonIds);
+  // The stored list also tells when an earlier run after a change of list
+  // could not even begin.
+  const startsOver = isNewList || belongsToOtherList(before, segment.listId) || (isStatic && !isContinuing);
+  const matchedPeople = (personIds: string[]) => ({ listId: segment.listId, personIds });
 
   try {
     // Who matched before belongs to the old list, and a static segment is
@@ -52,7 +56,7 @@ export const recalculateSegment = async (
     // cut off goes on from here.
     if (startsOver || isStatic) {
       await api.updateSegment(segment.id, {
-        ...(startsOver ? { matchedPersonIds: [] } : {}),
+        ...(startsOver ? { matchedPersonIds: matchedPeople([]) } : {}),
         ...(isStatic ? { lastCalculatedAt: null } : {}),
       });
     }
@@ -68,7 +72,7 @@ export const recalculateSegment = async (
 
     const changes = computeListChanges(
       matched,
-      startsOver ? new Set() : toIdSet(segment.matchedPersonIds),
+      new Set(startsOver ? [] : before.personIds),
       new Set(memberIdsByPerson.keys()),
       isStatic,
     );
@@ -184,7 +188,7 @@ export const recalculateSegment = async (
       // Every 15 minutes a static segment without a date is taken up again.
       lastCalculatedAt: isStatic && waiting > 0 ? null : now.toISOString(),
       lastResult: `${added} joined, ${removed} left${skippedText}${failedText}${waitingText}`,
-      matchedPersonIds: [...remembered, ...failedRemoves, ...waitingRemoves].sort(),
+      matchedPersonIds: matchedPeople([...remembered, ...failedRemoves, ...waitingRemoves].sort()),
     });
 
     return { segmentId, matched: matched.size, added, removed, skipped: skipped.size, failed, waiting };
@@ -197,10 +201,10 @@ export const recalculateSegment = async (
         lastCalculatedAt: isStatic && isTransientError(error) ? null : now.toISOString(),
         lastResult: `Error: ${message}`,
         // The remembered people belong to the old list or definition; the next run starts clean.
-        ...(startsOver ? { matchedPersonIds: [] } : {}),
+        ...(startsOver ? { matchedPersonIds: matchedPeople([]) } : {}),
       })
       .catch((saveError: unknown) => console.error(`Segment ${segment.id}: saving the error failed`, saveError));
 
-    return { segmentId, error: message };
+    return { segmentId, error: message, ...(isTransientError(error) ? { isTransient: true } : {}) };
   }
 };

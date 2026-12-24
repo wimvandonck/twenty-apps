@@ -36,6 +36,7 @@ import { moveItem } from 'src/utils/move-item.util';
 import { createFormRecord } from 'src/utils/create-form-record.util';
 import { getFormSteps } from 'src/utils/get-form-steps.util';
 import { normalizeDefinition } from 'src/utils/normalize-definition.util';
+import { addRecordToDefinition } from 'src/utils/add-to-definition.util';
 import { openFormDefinition } from 'src/utils/open-form-definition.util';
 import { setFieldOptions } from 'src/utils/set-field-options.util';
 import { sortRecordsByLinks } from 'src/utils/sort-records-by-links.util';
@@ -69,6 +70,8 @@ const FormBuilder = () => {
   const [isPublished, setIsPublished] = useState(false);
   const [saved, setSaved] = useState({ snapshot: '', isPublished: false });
   const [isSaving, setIsSaving] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isUnreadable, setIsUnreadable] = useState(false);
   const [newFormName, setNewFormName] = useState<string | null>(null);
   const [tab, setTab] = useState('fields');
 
@@ -77,6 +80,7 @@ const FormBuilder = () => {
 
     setFormId(form.id);
     setDefinition(opened.definition);
+    setIsUnreadable(opened.isUnreadable);
     setIsPublished(form.isPublished);
     setSaved({ snapshot: opened.snapshot, isPublished: form.isPublished });
     localStorage.setItem(LAST_FORM_KEY, form.id);
@@ -149,9 +153,11 @@ const FormBuilder = () => {
   const createForm = async () => {
     const name = (newFormName ?? '').trim();
 
-    if (name === '') {
+    if (name === '' || isCreating) {
       return;
     }
+
+    setIsCreating(true);
 
     try {
       const response = await client.post<CreatedFormResponse>('/rest/forms', { name });
@@ -166,6 +172,8 @@ const FormBuilder = () => {
         message: t('Creating the form failed: {error}', { error: error instanceof Error ? error.message : String(error) }),
         variant: 'error',
       });
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -184,6 +192,7 @@ const FormBuilder = () => {
     try {
       await client.patch(`/rest/forms/${formId}`, { definition, isPublished });
       setSaved({ snapshot: JSON.stringify(definition), isPublished });
+      setIsUnreadable(false);
       setForms(forms.map((form) => (form.id === formId ? { ...form, definition, isPublished } : form)));
       await enqueueSnackbar({ message: isPublished ? t('Form saved and live') : t('Form saved'), variant: 'success' });
     } catch (error) {
@@ -200,9 +209,9 @@ const FormBuilder = () => {
     const object = selectableObjects.find(({ nameSingular }) => nameSingular === objectNameSingular);
 
     if (object !== undefined) {
-      applyDefinition({
-        records: [...definition.records, createFormRecord(object, definition.records.map(({ key }) => key), objects)],
-      });
+      applyDefinition(
+        addRecordToDefinition(definition, createFormRecord(object, definition.records.map(({ key }) => key), objects), objects),
+      );
     }
   };
 
@@ -270,7 +279,7 @@ const FormBuilder = () => {
                   }}
                 />
               </div>
-              <Button onClick={() => void createForm()} disabled={newFormName.trim() === ''}>
+              <Button onClick={() => void createForm()} disabled={newFormName.trim() === '' || isCreating}>
                 {t('Create form')}
               </Button>
               <LightButton onClick={() => setNewFormName(null)}>{t('Cancel')}</LightButton>
@@ -297,6 +306,13 @@ const FormBuilder = () => {
         )}
       </header>
       {blocker !== null && <Callout status="warning" title={blocker} />}
+      {isUnreadable && (
+        <Callout
+          status="warning"
+          title={t('The saved version of this form could not be read')}
+          description={t('Saving replaces it with what you see here.')}
+        />
+      )}
       {formId === null ? (
         <Callout status="neutral" title={t('No form yet')} description={t('Choose New form to create your first form.')} />
       ) : (

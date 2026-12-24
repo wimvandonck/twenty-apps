@@ -19,6 +19,10 @@ All notable changes to this application are documented in this file.
 - Someone who leaves a segment is taken off the list. The app asked Twenty to destroy the list membership, which its role doesn't allow
 - Definitions with anything but plain API names in `object`, `relation`, `via` or `field` are refused
 - The editor shows a definition it can't read as an error instead of an empty one
+- A segment whose list was changed during an outage of Twenty fills the new list at the next run. Before, people who already matched were left out of the new list for good
+- A change to a segment that meets an outage is tried again
+- "On or before" and "after" a day count the whole day in fields with a time. Conditions on a person's own field follow after choosing the value again
+- A percent sign, underscore or backslash in a text condition is taken as itself, and an own number field accepts a decimal comma
 
 ## 0.1.0
 

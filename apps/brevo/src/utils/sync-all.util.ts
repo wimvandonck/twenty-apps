@@ -4,6 +4,7 @@ import { ensureBrevoList } from 'src/utils/ensure-brevo-list.util';
 import { isRateLimited } from 'src/utils/is-transient-error.util';
 import { planNightlySync } from 'src/utils/plan-nightly-sync.util';
 import { releaseAddress } from 'src/utils/release-address.util';
+import { stopSyncWithoutEmailType } from 'src/utils/stop-sync-without-email-type.util';
 import { syncPerson } from 'src/utils/sync-person.util';
 
 // The function may run for 900 seconds; no person is started after this.
@@ -32,6 +33,9 @@ export const syncAll = async (
   }: { clock?: () => number; sleep?: (ms: number) => Promise<void>; budgetMs?: number; random?: () => number } = {},
 ) => {
   const startedAt = clock();
+
+  await stopSyncWithoutEmailType(twenty);
+
   const contacts = await brevo.getContacts();
   const listIdsByPerson = new Map<string, string[]>();
   let failedLists = 0;

@@ -133,10 +133,10 @@ describe('renderFormHtml steps, lists and defaults', () => {
 });
 
 describe('buildEmbedSnippet', () => {
-  it('embeds the form URL and only trusts its origin', () => {
+  it('embeds the form URL and only resizes the frame a message came from', () => {
     const snippet = buildEmbedSnippet('https://acme.example.com/forms/123', 'Contact');
 
     expect(snippet).toContain('<iframe src="https://acme.example.com/forms/123" title="Contact"');
-    expect(snippet).toContain('event.origin !== "https://acme.example.com"');
+    expect(snippet).toContain('if (frame.contentWindow === event.source) frame.height = event.data.height');
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type GroupRequest, type SegmentDeps } from 'src/types/segment-deps';
 import { aggregateFieldName, evaluateDefinition } from 'src/utils/evaluate-definition.util';
+import { resolveRelativeDate } from 'src/utils/resolve-relative-dates.util';
 
 const NOW = new Date('2026-11-14T12:00:00Z');
 
@@ -254,5 +255,38 @@ describe('evaluateDefinition', () => {
 
     await evaluateDefinition({ match: 'ALL', conditions: [{ type: 'related', object: 'donations', relation: 'donor' }] }, deps, NOW);
     expect(loaded).toBe(0);
+  });
+});
+
+describe('a day as the value of a moment', () => {
+  it('compares whole days in Belgium', async () => {
+    const { deps } = createDeps();
+    // 31 January 23:30 and 1 February 00:30 in Belgium.
+    const values = new Map([
+      ['an', Date.parse('2026-01-31T22:30:00Z')],
+      ['bram', Date.parse('2026-01-31T23:30:00Z')],
+    ]);
+    const matching = async (operator: 'LTE' | 'GT' | 'EQ') =>
+      sorted(
+        await evaluateDefinition(
+          {
+            match: 'ALL',
+            conditions: [
+              { type: 'related', object: 'visits', relation: 'person', measure: { aggregate: 'MAX', field: 'visitedAt' }, operator, value: '2026-01-31' },
+            ],
+          },
+          { ...deps, groupRelated: async () => ({ values }) },
+          NOW,
+        ),
+      );
+
+    expect(await matching('LTE')).toEqual(['an']);
+    expect(await matching('GT')).toEqual(['bram']);
+    expect(await matching('EQ')).toEqual(['an']);
+  });
+
+  it('applies several shifts in order', () => {
+    expect(resolveRelativeDate('@today-1M+1d', new Date('2026-03-31T12:00:00Z'))).toBe('2026-03-01');
+    expect(resolveRelativeDate('@today-', NOW)).toBe('@today-');
   });
 });

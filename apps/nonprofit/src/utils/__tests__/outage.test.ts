@@ -1,6 +1,7 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import onMembershipTypeChanged from 'src/logic-functions/on-membership-type-changed';
 import { restRecords, type RestRecord } from 'src/twenty-client/rest-records';
 import { applyLinkedPayment } from 'src/utils/apply-linked-payment.util';
 import { applyPaymentStatus } from 'src/utils/apply-payment-status.util';
@@ -49,6 +50,22 @@ describe('when Twenty cannot be read or written for a moment', () => {
     isDown = false;
     await fillMembership(records, 'm', '2026-05-02');
     expect(membership).toMatchObject({ name: 'Standard', startsOn: '2026-05-01', endsOn: '2027-04-30', amount: TYPE.price });
+  });
+
+  it('gives a membership its end and amount once its type is chosen', async () => {
+    const membership: RestRecord = { id: 'm', startsOn: null };
+    const records = world({ memberships: [membership], membershipTypes: [TYPE] });
+
+    await fillMembership(records, 'm', '2026-05-01');
+    expect(membership.endsOn).toBeUndefined();
+
+    membership.membershipTypeId = 'type';
+    await fillMembership(records, 'm', '2026-05-03');
+    expect(membership).toMatchObject({ startsOn: '2026-05-01', endsOn: '2027-04-30', amount: TYPE.price });
+    expect(onMembershipTypeChanged.config.databaseEventTriggerSettings).toEqual({
+      eventName: 'membership.updated',
+      updatedFields: ['membershipTypeId'],
+    });
   });
 
   it('asks Twenty to run a payment link again', async () => {

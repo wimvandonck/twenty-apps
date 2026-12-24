@@ -53,8 +53,8 @@ describe('a submission that matches a known person', () => {
     expect(api.update).toHaveBeenCalledWith('people', 'ada', expect.objectContaining({ name: VALUES.person.name, companyId: 'companies-id' }));
   });
 
-  it('is not updated when recording its consent fails', async () => {
-    const api = createApi({});
+  it('gets its old values back when recording its consent fails', async () => {
+    const api = createApi({ name: { firstName: '', lastName: '' }, emails: { primaryEmail: 'ada@example.com' }, companyId: null });
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const result = await processSubmission({ ...DEFINITION, consents: [NEWSLETTER_CONSENT] }, VALUES, api, MESSAGES, {}, {
       consents: { consent1: true },
@@ -63,7 +63,33 @@ describe('a submission that matches a known person', () => {
 
     log.mockRestore();
     expect(result.ok).toBe(false);
-    expect(api.update).not.toHaveBeenCalled();
+    expect(api.update).toHaveBeenLastCalledWith('people', 'ada', { name: { firstName: '', lastName: '' }, companyId: null });
+  });
+
+  it('undoes backwards, also an update whose answer got lost, with the client that may wait longer', async () => {
+    const stored: Record<string, unknown> = { id: 'ada', name: { firstName: 'Ada', lastName: '' }, companyId: 'old' };
+    const writing = (fails: () => boolean) =>
+      createApi({}, {
+        read: vi.fn(async () => ({ ...stored })),
+        update: vi.fn(async (_name: string, _id: string, data: Record<string, unknown>) => {
+          Object.assign(stored, data);
+          if (fails()) throw new Error('socket hang up');
+        }),
+      });
+    let updates = 0;
+    const api = writing(() => ++updates === 2);
+    const undoApi = writing(() => false);
+    const records = [{ ...PERSON_RECORD, overwrite: true }, { ...PERSON_RECORD, key: 'person2', overwrite: true }, COMPANY_RECORD];
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const values = { ...VALUES, person2: { ...VALUES.person, name: { firstName: 'Bob', lastName: 'B' } } };
+    const result = await processSubmission({ ...DEFINITION, records }, values, api, MESSAGES, {}, { undoApi });
+
+    log.mockRestore();
+    expect(result.ok).toBe(false);
+    expect(undoApi.update).toHaveBeenCalledTimes(2);
+    expect(undoApi.remove).toHaveBeenCalled();
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(stored).toMatchObject({ name: { firstName: 'Ada', lastName: '' }, companyId: 'old' });
   });
 
   it('logs a created record that could not be removed after a failure', async () => {

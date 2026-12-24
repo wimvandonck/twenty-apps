@@ -18,6 +18,7 @@ export type PublicFormMessages = {
   invalidChoice: string;
   invalidEmail: string;
   invalidLink: string;
+  invalidPhone: string;
   invalidCurrency: string;
   genericError: string;
   networkError: string;
@@ -27,6 +28,7 @@ export type PublicFormMessages = {
   tooMany: string;
   tooManySubmissions: string;
   paymentNotStarted: string;
+  goToPayment: string;
   total: string;
   free: string;
 };

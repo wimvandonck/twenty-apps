@@ -16,6 +16,12 @@ All notable changes to this application are documented in this file.
 - An imported consent with a status keeps its own grant or withdrawal date instead of getting the day of the import
 - The public pages allow only their own styles, script and forms to load
 - A first name longer than 40 characters is cut off in the confirmation mail, and one that reads like a link is left out
+- Withdrawals from a bulk edit or an import are no longer lost when Twenty can't keep up: the app asks to run again, and every hour it corrects consents and history that differ, where a withdrawal wins
+- A request through a form no longer brings back an older grant when the withdrawal set by hand was not in the history yet
+- A change dated in the future counts from the moment it was created, so a later withdrawal stands
+- After a new signing secret, the preferences links already on people are renewed
+- Waiting confirmation mails go out a few at a time and the hourly run waits when Twenty's limit on requests is reached; before, a longer queue could end without any mail sent
+- The manual warns that Twenty's own campaigns do not look at consent
 
 ## 0.1.0
 

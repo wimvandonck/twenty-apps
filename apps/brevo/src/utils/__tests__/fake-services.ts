@@ -9,6 +9,7 @@ export type FakeState = {
   lists: SyncedList[];
   contacts: Record<string, Omit<BrevoContact, 'email'>>;
   attributes: Record<string, string>;
+  emailTypeIds: string[];
 };
 
 export const consent = (emailTypeId: 'news' | 'actions', isGranted: boolean): PersonConsent => ({
@@ -37,6 +38,7 @@ export const fakeServices = (initial: Partial<FakeState> = {}) => {
     lists: [list()],
     contacts: {},
     attributes: {},
+    emailTypeIds: ['news', 'actions'],
     ...initial,
   };
   const person = (id: string) => {
@@ -53,10 +55,14 @@ export const fakeServices = (initial: Partial<FakeState> = {}) => {
     getConsents: async (id) => [...(state.consents[id] ?? [])],
     getConsentsByPerson: async () => new Map(Object.entries(state.consents)),
     getEmailTypeNames: async () => ['Nieuwsbrief', 'Acties'],
+    getEmailTypeIds: async () => state.emailTypeIds,
     getList: async (id) => state.lists.find((entry) => entry.id === id) ?? null,
     getLists: async () => [...state.lists],
     setBrevoListId: async (id, brevoListId) => {
       state.lists = state.lists.map((entry) => (entry.id === id ? { ...entry, brevoListId } : entry));
+    },
+    stopSync: async (id) => {
+      state.lists = state.lists.map((entry) => (entry.id === id ? { ...entry, isSynced: false } : entry));
     },
     getMemberPersonIds: async (id) => state.members.filter(({ listId }) => listId === id).map(({ personId }) => personId),
     getMemberListIds: async (id) => state.members.filter(({ personId }) => personId === id).map(({ listId }) => listId),

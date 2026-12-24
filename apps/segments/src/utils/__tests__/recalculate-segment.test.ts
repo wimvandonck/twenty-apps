@@ -1,7 +1,9 @@
+import { RetryableLogicFunctionError } from 'twenty-sdk/logic-function';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type SegmentRecord, type TwentyApi } from 'src/twenty-client/create-twenty-api';
 import { recalculateSegment } from 'src/utils/recalculate-segment.util';
+import { retryWhenTransient } from 'src/utils/retry-when-transient.util';
 
 const NOW = new Date('2026-11-14T12:00:00Z');
 
@@ -46,7 +48,7 @@ describe('recalculateSegment', () => {
     expect(await recalculateSegment(api, 'a', NOW)).toMatchObject({ matched: 2, added: 1, removed: 1 });
     expect(api.addListMembers).toHaveBeenCalledWith('list', ['charlotte']);
     expect(api.removeListMember).toHaveBeenCalledWith('member-bram');
-    expect(saved(api)).toMatchObject({ lastResult: '1 joined, 1 left', matchedPersonIds: ['an', 'charlotte'] });
+    expect(saved(api)).toMatchObject({ lastResult: '1 joined, 1 left', matchedPersonIds: { listId: 'list', personIds: ['an', 'charlotte'] } });
   });
 
   it('keeps someone who no longer matches but still matches another dynamic segment of the same list', async () => {
@@ -60,7 +62,7 @@ describe('recalculateSegment', () => {
     expect(await recalculateSegment(api, 'a', NOW)).toMatchObject({ removed: 0 });
     expect(api.fetchSiblingMatchedPersonIds).toHaveBeenCalledWith('list', 'a');
     expect(api.removeListMember).not.toHaveBeenCalled();
-    expect(saved(api)).toMatchObject({ lastResult: '0 joined, 0 left', matchedPersonIds: ['an'] });
+    expect(saved(api)).toMatchObject({ lastResult: '0 joined, 0 left', matchedPersonIds: { listId: 'list', personIds: ['an'] } });
   });
 
   it('fills a new list with everyone who matches, also people who matched before', async () => {
@@ -86,7 +88,7 @@ describe('recalculateSegment', () => {
 
     expect(await recalculateSegment(api, 'a', NOW)).toMatchObject({ added: 2, failed: 1 });
     expect(api.addListMember).toHaveBeenCalledTimes(3);
-    expect(saved(api)).toMatchObject({ lastResult: '2 joined, 0 left, 1 failed', matchedPersonIds: ['bram', 'charlotte'] });
+    expect(saved(api)).toMatchObject({ lastResult: '2 joined, 0 left, 1 failed', matchedPersonIds: { listId: 'list', personIds: ['bram', 'charlotte'] } });
   });
 
   it('goes on after a failed removal and tries it again next time', async () => {
@@ -96,7 +98,7 @@ describe('recalculateSegment', () => {
 
     expect(await recalculateSegment(api, 'a', NOW)).toMatchObject({ removed: 1, failed: 1 });
     expect(api.removeListMember).toHaveBeenCalledTimes(2);
-    expect(saved(api)).toMatchObject({ lastResult: '0 joined, 1 left, 1 failed', matchedPersonIds: ['an'] });
+    expect(saved(api)).toMatchObject({ lastResult: '0 joined, 1 left, 1 failed', matchedPersonIds: { listId: 'list', personIds: ['an'] } });
   });
 
   it('reports the error when the result cannot be saved either', async () => {
@@ -105,5 +107,33 @@ describe('recalculateSegment', () => {
     api.updateSegment.mockRejectedValue(new Error('Twenty is down'));
 
     expect(await recalculateSegment(api, 'a', NOW)).toEqual({ segmentId: 'a', error: 'Choose the list the members are kept in' });
+  });
+
+  it('starts over when who matched before belongs to another list', async () => {
+    const segment = { listId: 'new', matchedPersonIds: { listId: 'old', personIds: ['an', 'bram'] } };
+    const api = createApi({ segment, matching: ['an', 'bram'], members: [] });
+
+    // The run after the change of list never got through; this is the next one.
+    expect(await recalculateSegment(api, 'a', NOW, { isContinuing: true })).toMatchObject({ added: 2, removed: 0 });
+    expect(saved(api)).toMatchObject({ matchedPersonIds: { listId: 'new', personIds: ['an', 'bram'] } });
+  });
+
+  it('still does not put back who was taken off the same list by hand', async () => {
+    const segment = { matchedPersonIds: { listId: 'list', personIds: ['an', 'bram'] } };
+    const api = createApi({ segment, matching: ['an', 'bram'], members: ['an'] });
+
+    expect(await recalculateSegment(api, 'a', NOW)).toMatchObject({ added: 0, removed: 0 });
+  });
+
+  it('asks Twenty to run a change again after an outage, not after a mistake', async () => {
+    const outage = createApi({ matching: [], members: [] });
+    const mistake = createApi({ segment: { listId: null }, matching: [], members: [] });
+
+    outage.fetchListMembers.mockRejectedValue(Object.assign(new Error('Bad gateway'), { status: 502 }));
+
+    await expect(retryWhenTransient(() => recalculateSegment(outage, 'a', NOW))).rejects.toBeInstanceOf(RetryableLogicFunctionError);
+    expect(await retryWhenTransient(() => recalculateSegment(mistake, 'a', NOW))).toMatchObject({
+      error: 'Choose the list the members are kept in',
+    });
   });
 });

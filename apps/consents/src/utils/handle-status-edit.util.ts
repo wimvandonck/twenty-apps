@@ -48,13 +48,14 @@ export const handleStatusEdit = async (
     const hasOwnDate = changes.length === 0 && filledIn <= now;
     const occurredAt = new Date(hasOwnDate ? filledIn : now).toISOString();
 
+    // The change goes last: once it exists a second try has nothing left to do.
+    await updateConsent(store, consentId, { [isGranted ? 'grantedAt' : 'withdrawnAt']: occurredAt, confirmationUrl: null });
     await createConsentChange(store, consentId, {
       action: consent.status,
       source: 'MANUAL',
       occurredAt,
       note: 'Status changed in Twenty',
     });
-    await updateConsent(store, consentId, { [isGranted ? 'grantedAt' : 'withdrawnAt']: occurredAt, confirmationUrl: null });
 
     return;
   }

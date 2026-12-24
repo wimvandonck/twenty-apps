@@ -13,7 +13,7 @@ import { parseFormDefinition } from 'src/utils/parse-form-definition.util';
 import { processSubmission } from 'src/utils/process-submission.util';
 import { renderFormHtml } from 'src/utils/render-form-html.util';
 
-import { DEFINITION } from './fixtures';
+import { DEFINITION, NEWSLETTER } from './fixtures';
 
 const { messages: MESSAGES } = getPublicFormMessages(undefined, undefined);
 
@@ -216,11 +216,15 @@ describe('a shop submission', () => {
 
   it('removes the lines and the payment again when a write fails', async () => {
     const api = createApi({
-      update: vi.fn(async () => Promise.reject(new Error('down'))),
+      create: vi.fn(async (objectNamePlural: string) => {
+        if (objectNamePlural === 'messageListMembers') throw new Error('down');
+
+        return `${objectNamePlural}-id`;
+      }),
     });
 
     expect(
-      await processSubmission(SHOP, VALUES, api, MESSAGES, {}, { pickerChoices: choices, picks: { picker2: { mug: '1' } } }),
+      await processSubmission({ ...SHOP, lists: [NEWSLETTER] }, VALUES, api, MESSAGES, {}, { pickerChoices: choices, picks: { picker2: { mug: '1' } } }),
     ).toMatchObject({ ok: false, status: 500 });
     expect(api.remove).toHaveBeenCalledWith('payments', 'payments-id');
     expect(api.remove).toHaveBeenCalledWith('orderLines', 'orderLines-id');

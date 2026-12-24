@@ -13,6 +13,7 @@ import { type FormDefinition } from 'src/types/form-definition';
 import { type FormPicker } from 'src/types/form-picker';
 import { type ObjectMetadata } from 'src/types/object-metadata';
 import { type RelationRecordLoader } from 'src/types/relation-record-loader';
+import { addPickerToDefinition } from 'src/utils/add-to-definition.util';
 import { getPickerSourceObjects } from 'src/utils/get-picker-source-objects.util';
 import { recordLabel } from 'src/utils/record-label.util';
 import { suggestPayment } from 'src/utils/suggest-payment.util';
@@ -78,7 +79,7 @@ export const PickersSection = ({ definition, objects, loadRecords, onChange }: P
     const picker = suggestPicker(`picker${index}`, source, line, definition.records);
 
     if (picker) {
-      onChange({ pickers: [...definition.pickers, picker] });
+      onChange(addPickerToDefinition(definition, picker, objects));
       setSourceName('');
       setLineName('');
     }

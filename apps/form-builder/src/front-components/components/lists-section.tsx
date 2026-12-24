@@ -144,7 +144,7 @@ export const ListsSection = ({ lists, records, availableLists, onChange }: Lists
               </Field.Root>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing[3] }}>
-              {list.optIn ? (
+              {list.optIn && list.emailTypeId === null ? (
                 <LabelledCheckbox
                   label={t('Ticked by default')}
                   checked={list.checked}

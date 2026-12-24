@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createMemoryRecordStore } from 'src/twenty-client/__tests__/memory-record-store';
 import { fetchChanges } from 'src/twenty-client/fetch-changes';
-import { fetchPendingConsents } from 'src/twenty-client/fetch-pending-consents';
+import { completePendingConsents, fetchUnsentConsents } from 'src/twenty-client/fetch-pending-consents';
 import { findOrCreateConsent } from 'src/twenty-client/find-or-create-consent';
 import { type AppConfig } from 'src/types/app-config';
 import { type RecordStore } from 'src/types/record-store';
@@ -69,7 +69,7 @@ describe('fetchPendingConsents order (review #3)', () => {
       ],
     });
 
-    expect((await fetchPendingConsents(store)).map((consent) => consent.id)).toEqual(['new', 'old']);
+    expect((await completePendingConsents(store, await fetchUnsentConsents(store))).map((consent) => consent.id)).toEqual(['new', 'old']);
   });
 });
 

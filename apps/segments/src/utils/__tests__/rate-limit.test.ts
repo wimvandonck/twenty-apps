@@ -135,7 +135,7 @@ describe('a segment that meets the rate limit of Twenty', () => {
     for (let run = 0; run < 5; run += 1) await world.run();
 
     expect(world.members.size).toBe(500);
-    expect(world.segment.matchedPersonIds).toHaveLength(500);
+    expect(world.segment.matchedPersonIds).toMatchObject({ listId: 'list', personIds: { length: 500 } });
   });
 
   it('leaves a static segment without a date until everyone is on the list', async () => {

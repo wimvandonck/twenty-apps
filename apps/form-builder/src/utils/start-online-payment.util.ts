@@ -15,7 +15,7 @@ export const startOnlinePayment = async (
   }
 
   try {
-    return (await api.start({ paymentId: result.paymentId, ...(locale ? { locale } : {}) }))?.url ?? null;
+    return (await api.start({ paymentId: result.paymentId, ...(locale ? { locale } : {}), ...(result.isPayerUnproven ? { prefillEmail: false as const } : {}) }))?.url ?? null;
   } catch (error) {
     console.error('Online payment could not be started', error);
 
