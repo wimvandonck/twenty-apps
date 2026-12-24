@@ -7,8 +7,12 @@
 //   TWENTY_API_URL=... TWENTY_API_KEY=... node scripts/seed-demo-data.mjs --clean
 //
 // Demo people have an @example.org address and demo companies an
-// .example domain. --clean removes exactly the records this script
-// creates and leaves everything else alone.
+// .example domain. The ids of the created records are kept in
+// .demo-data.json in the current folder, and --clean permanently deletes
+// exactly those. It never goes by name: a real product or campaign can be
+// called the same.
+
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const API_URL = process.env.TWENTY_API_URL?.replace(/\/$/, '');
 const API_KEY = process.env.TWENTY_API_KEY;
@@ -293,13 +297,25 @@ const NOTES = [
 
 // ------------------------------------------------------------- helpers
 
+// What the script created, per workspace address: [plural, singular, ids] in
+// the order of creation. Written after every step, so a run that stops
+// halfway can be cleaned too.
+const LOG_FILE = '.demo-data.json';
+const readLog = () => (existsSync(LOG_FILE) ? JSON.parse(readFileSync(LOG_FILE, 'utf8')) : {});
+const createdRecords = () => readLog()[API_URL] ?? [];
+const saveCreatedRecords = (created) => {
+  writeFileSync(LOG_FILE, JSON.stringify({ ...readLog(), [API_URL]: created }, null, 2));
+};
+
 const createMany = async (mutation, inputType, data) => {
   if (data.length === 0) return [];
   const result = await graphql(
     `mutation ($data: [${inputType}!]!) { ${mutation}(data: $data) { id } }`,
     { data },
   );
-  return result[mutation].map((record) => record.id);
+  const ids = result[mutation].map((record) => record.id);
+  saveCreatedRecords([...createdRecords(), [mutation.replace('create', ''), inputType.replace('CreateInput', ''), ids]]);
+  return ids;
 };
 
 const createKeyed = async (mutation, inputType, items, toInput) => {
@@ -361,7 +377,7 @@ const findEmailDomainCompanies = async () => {
   return result.companies.edges.map((edge) => edge.node.id);
 };
 
-const restoreCompanies = async (people, companies) => {
+const restoreCompanies = async (people, companies, companiesBefore) => {
   let previous = -1;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     await sleep(3000);
@@ -382,64 +398,42 @@ const restoreCompanies = async (people, companies) => {
   }
 
   for (const id of await findEmailDomainCompanies()) {
-    await graphql(`mutation ($id: UUID!) { destroyCompany(id: $id) { id } }`, { id });
+    if (!companiesBefore.includes(id)) {
+      await graphql(`mutation ($id: UUID!) { destroyCompany(id: $id) { id } }`, { id });
+    }
   }
 };
 
 // --------------------------------------------------------------- clean
 
+const BATCH = 50;
+
 const clean = async () => {
-  // Deleting an event also deletes its ticket types and registrations,
-  // and deleting an order also deletes its order lines.
-  const byName = [
-    ['destroyOrders', 'OrderFilterInput', ORDERS.map((o) => o.number)],
-    ['destroyRegistrations', 'RegistrationFilterInput', REGISTRATIONS.map(registrationName)],
-    ['destroyOrganizedEvents', 'OrganizedEventFilterInput', EVENTS.map((e) => e.name)],
-    ['destroyDonations', 'DonationFilterInput', DONATIONS.map(donationName)],
-    ['destroyRecurringDonations', 'RecurringDonationFilterInput', RECURRING_DONATIONS.map(recurringName)],
-    ['destroyCampaigns', 'CampaignFilterInput', CAMPAIGNS.map((c) => c.name)],
-    ['destroyProducts', 'ProductFilterInput', PRODUCTS.map((p) => p.name)],
-    ['destroyMemberships', 'MembershipFilterInput', MEMBERSHIPS.map(membershipName)],
-    ['destroyMembershipTypes', 'MembershipTypeFilterInput', MEMBERSHIP_TYPES.map((t) => t.name)],
-    ['destroyPayments', 'PaymentFilterInput', PAYMENTS.map((_, index) => paymentName(index))],
-  ];
+  const created = createdRecords();
 
-  // Consents and their changes go with their people.
-  if (await hasConsentsApp()) {
-    byName.push(['destroyEmailTypes', 'EmailTypeFilterInput', EMAIL_TYPES.map((t) => t.name)]);
-  }
-
-  for (const [mutation, filterType, names] of byName) {
-    const result = await graphql(
-      `mutation ($filter: ${filterType}!) { ${mutation}(filter: $filter) { id } }`,
-      { filter: { name: { in: names } } },
+  if (created.length === 0) {
+    console.error(
+      `${LOG_FILE} in this folder lists no demo records for ${API_URL}, so nothing was deleted. Run this in the folder and on the computer that added them, or delete them in Twenty.`,
     );
-    console.log(`${mutation}: ${result[mutation].length}`);
+    process.exit(1);
   }
 
-  for (const [mutation, filterType, titles] of [
-    ['destroyTasks', 'TaskFilterInput', TASKS.map((t) => t.title)],
-    ['destroyNotes', 'NoteFilterInput', NOTES.map((n) => n.title)],
-  ]) {
-    const result = await graphql(
-      `mutation ($filter: ${filterType}!) { ${mutation}(filter: $filter) { id } }`,
-      { filter: { title: { in: titles } } },
-    );
-    console.log(`${mutation}: ${result[mutation].length}`);
-  }
+  // The last created goes first, so records go before the ones they point to.
+  while (created.length > 0) {
+    const [plural, singular, ids] = created.at(-1);
+    let deleted = 0;
 
-  const people = await graphql(
-    `mutation { destroyPeople(filter: { emails: { primaryEmail: { in: ${JSON.stringify(PEOPLE.map((p) => p.email))} } } }) { id } }`,
-  );
-  console.log(`destroyPeople: ${people.destroyPeople.length}`);
+    for (let start = 0; start < ids.length; start += BATCH) {
+      const result = await graphql(
+        `mutation ($filter: ${singular}FilterInput!) { destroy${plural}(filter: $filter) { id } }`,
+        { filter: { id: { in: ids.slice(start, start + BATCH) } } },
+      );
+      deleted += result[`destroy${plural}`].length;
+    }
 
-  const companies = await graphql(
-    `mutation { destroyCompanies(filter: { domainName: { primaryLinkUrl: { in: ${JSON.stringify(COMPANIES.map((c) => c.domain))} } } }) { id } }`,
-  );
-  console.log(`destroyCompanies: ${companies.destroyCompanies.length}`);
-
-  for (const id of await findEmailDomainCompanies()) {
-    await graphql(`mutation ($id: UUID!) { destroyCompany(id: $id) { id } }`, { id });
+    console.log(`${plural}: ${deleted} deleted`);
+    created.pop();
+    saveCreatedRecords(created);
   }
 };
 
@@ -454,11 +448,12 @@ const seed = async () => {
     { emails: PEOPLE.map((p) => p.email), domains: COMPANIES.map((c) => c.domain) },
   );
 
-  if (existing.people.totalCount > 0 || existing.companies.totalCount > 0) {
-    console.error('Demo data already exists. Run with --clean first.');
+  if (createdRecords().length > 0 || existing.people.totalCount > 0 || existing.companies.totalCount > 0) {
+    console.error('Demo people or companies already exist. Run with --clean first, or delete them in Twenty.');
     process.exit(1);
   }
 
+  const companiesBefore = await findEmailDomainCompanies();
   const companies = await createKeyed('createCompanies', 'CompanyCreateInput', COMPANIES, (c) => ({
     name: c.name,
     domainName: { primaryLinkUrl: c.domain },
@@ -471,7 +466,7 @@ const seed = async () => {
     companyId: p.company ? companies[p.company] : null,
   }));
 
-  await restoreCompanies(people, companies);
+  await restoreCompanies(people, companies, companiesBefore);
 
   const events = await createKeyed('createOrganizedEvents', 'OrganizedEventCreateInput', EVENTS, (e) => {
     return { ...omit(e, 'key', 'price'), ...(e.price ? { price: eur(e.price) } : {}) };

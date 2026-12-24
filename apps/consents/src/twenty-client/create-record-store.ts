@@ -69,6 +69,7 @@ export const createRecordStore = (client: RestApiClient = new RestApiClient()): 
     await client.patch(`/rest/${name}/${id}`, data);
   },
   remove: async (name, id) => {
-    await client.delete(`/rest/${name}/${id}`);
+    // Without soft_delete Twenty destroys the record, which the app's role does not allow.
+    await client.delete(`/rest/${name}/${id}`, { query: { soft_delete: true } });
   },
 });

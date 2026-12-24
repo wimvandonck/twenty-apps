@@ -1,6 +1,6 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineLogicFunction } from 'twenty-sdk/define';
-import { Response, type RoutePayload } from 'twenty-sdk/logic-function';
+import { kv, Response, type RoutePayload } from 'twenty-sdk/logic-function';
 
 import { HONEYPOT_FIELD_NAME } from 'src/constants/honeypot-field-name';
 import { createCheckoutApi } from 'src/twenty-client/create-checkout-api';
@@ -8,9 +8,12 @@ import { createConsentApi } from 'src/twenty-client/create-consent-api';
 import { createRecordApi } from 'src/twenty-client/create-record-api';
 import { createRecordByIdLoader } from 'src/twenty-client/create-record-by-id-loader';
 import { createRelationRecordLoader } from 'src/twenty-client/create-relation-record-loader';
+import { fetchLists } from 'src/twenty-client/fetch-lists';
 import { fetchPublishedForm } from 'src/twenty-client/fetch-published-form';
 import { type SubmissionOptIns, type SubmissionValues } from 'src/types/submission-values';
 import { addChosenRelations } from 'src/utils/add-chosen-relations.util';
+import { applyListRequirements } from 'src/utils/apply-list-requirements.util';
+import { countAccepted, countAttempt } from 'src/utils/count-submission.util';
 import { getPublicFormMessages } from 'src/utils/get-public-form-messages.util';
 import { loadPickerChoices } from 'src/utils/load-picker-choices.util';
 import { loadRelationOptions } from 'src/utils/load-relation-options.util';
@@ -43,7 +46,14 @@ const handler = async (event: RoutePayload) => {
   // Kept with a consent and passed to the checkout, so only a language the form exists in.
   const language = toPublicFormLocale(body.language);
   const { messages } = getPublicFormMessages(language, event.headers?.['accept-language']);
-  const published = await fetchPublishedForm(client, event.pathParameters?.formId);
+  const formId = event.pathParameters?.formId;
+  const published = await fetchPublishedForm(client, formId);
+  const ipAddress = event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || undefined;
+
+  if (published !== null && !(await countAttempt(kv, formId ?? '', ipAddress))) {
+    return json(429, { ok: false, errors: [messages.tooManySubmissions] });
+  }
+
   // A relation is checked against the records that exist now.
   const definition =
     published === null ? null : await loadRelationOptions(published, createRelationRecordLoader(client));
@@ -59,10 +69,12 @@ const handler = async (event: RoutePayload) => {
   const consents = (
     typeof body.consents === 'object' && body.consents !== null ? body.consents : {}
   ) as SubmissionOptIns;
-  const ipAddress = event.headers?.['x-forwarded-for']?.split(',')[0]?.trim();
   const userAgent = event.headers?.['user-agent']?.slice(0, 500);
   // A hidden relation may be fixed to any record that exists; a visible one only takes listed choices.
-  const checked = await addChosenRelations(definition, createRecordByIdLoader(client));
+  const checked = applyListRequirements(
+    await addChosenRelations(definition, createRecordByIdLoader(client)),
+    definition.lists.length > 0 ? await fetchLists(client) : null,
+  );
   const result = await processSubmission(checked, values, createRecordApi(client), messages, optIns, {
     consentApi: createConsentApi(client),
     // Prices come from the records in Twenty, never from the browser.
@@ -73,13 +85,23 @@ const handler = async (event: RoutePayload) => {
     visitor: { ...(ipAddress ? { ipAddress } : {}), ...(userAgent ? { userAgent } : {}) },
   });
 
+  // Refused for mistakes: nothing was written.
+  if (result.ok || result.status !== 422) {
+    await countAccepted(kv, formId ?? '');
+  }
+
   if (!result.ok) {
     return json(result.status, { ok: false, errors: result.errors });
   }
 
   const redirectUrl = await startOnlinePayment(createCheckoutApi(client), definition.payment, result, language);
 
-  return json(200, redirectUrl ? { ok: true, redirectUrl } : { ok: true });
+  if (redirectUrl) {
+    return json(200, { ok: true, redirectUrl });
+  }
+
+  // The payment is saved as open; the visitor should know it still has to be paid.
+  return json(200, definition.payment?.checkout === 'STRIPE' && result.paymentId ? { ok: true, notice: messages.paymentNotStarted } : { ok: true });
 };
 
 export default defineLogicFunction({

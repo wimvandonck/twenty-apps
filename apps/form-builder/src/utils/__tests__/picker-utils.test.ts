@@ -157,6 +157,7 @@ const VALUES = { person: { name: { firstName: 'Ada', lastName: 'Lovelace' }, ema
 
 const createApi = (overrides: Partial<RecordApi> = {}): RecordApi => ({
   findIdByFilter: vi.fn(async () => null),
+  read: vi.fn(async () => ({})),
   create: vi.fn(async (objectNamePlural: string) => `${objectNamePlural}-id`),
   update: vi.fn(async () => undefined),
   remove: vi.fn(async () => undefined),

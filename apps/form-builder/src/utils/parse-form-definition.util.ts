@@ -117,6 +117,7 @@ const parseRecord = (value: unknown): FormRecord | null => {
     label: asText(value.label, value.objectNameSingular),
     mode: isUpsert ? 'UPSERT' : 'CREATE',
     ...(isUpsert ? { matchFieldName: matchField.name } : {}),
+    ...(isUpsert && value.overwrite === true ? { overwrite: true } : {}),
     fields: fields as FormField[],
   };
 };
@@ -308,6 +309,7 @@ const parsePayment = (
   recordKeys: string[],
   pickerKeys: string[],
   upsertKeys: string[],
+  droppedPickerKeys: string[],
 ): FormPayment | null | undefined => {
   if (value === null || value === undefined) {
     return null;
@@ -319,7 +321,9 @@ const parsePayment = (
 
   const amountFields = parseRecordFieldRefs(value.amountFields, recordKeys);
   const totalFields = parseRecordFieldRefs(value.totalFields, recordKeys);
-  const paymentLinks = Array.isArray(value.paymentLinks) ? value.paymentLinks : [];
+  const paymentLinks = (Array.isArray(value.paymentLinks) ? value.paymentLinks : []).filter(
+    (link) => !isObject(link) || !droppedPickerKeys.includes(link.pickerKey as string),
+  );
   const linksValid = paymentLinks.every(
     (link) =>
       isObject(link) &&
@@ -397,7 +401,8 @@ export const parseFormDefinition = (value: unknown): FormDefinition | null => {
   }
 
   // A picker saved before protected objects were refused is dropped, so the rest of the form survives.
-  const pickers = (Array.isArray(value.pickers) ? value.pickers : [])
+  const storedPickers: unknown[] = Array.isArray(value.pickers) ? value.pickers : [];
+  const pickers = storedPickers
     .filter((picker) => !isProtectedPickerSource(picker))
     .map((picker) => parsePicker(picker, recordKeys));
   const pickerKeys = pickers.map((picker) => picker?.key);
@@ -407,7 +412,8 @@ export const parseFormDefinition = (value: unknown): FormDefinition | null => {
   }
 
   const upsertKeys = (records as FormRecord[]).filter(({ mode }) => mode === 'UPSERT').map(({ key }) => key);
-  const payment = parsePayment(value.payment, recordKeys, pickerKeys as string[], upsertKeys);
+  const droppedPickerKeys = storedPickers.filter(isProtectedPickerSource).map((picker) => (picker as { key: string }).key);
+  const payment = parsePayment(value.payment, recordKeys, pickerKeys as string[], upsertKeys, droppedPickerKeys);
 
   if (payment === undefined) {
     return null;

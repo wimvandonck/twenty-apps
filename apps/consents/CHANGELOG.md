@@ -12,6 +12,8 @@ All notable changes to this application are documented in this file.
 - A change added by hand without a date counts from the moment it was created
 - A rate limit or an error from Twenty is no longer read as a record that does not exist: the pages ask to try again later and `POST /s/consents/changes` answers 503
 - The hourly run sends waiting confirmation mails first and fills in at most 300 preference links per run
+- Leaving a list on the preferences page works: the app asked Twenty to destroy the list membership, which its role doesn't allow
+- An imported consent with a status keeps its own grant or withdrawal date instead of getting the day of the import
 - The public pages allow only their own styles, script and forms to load
 - A first name longer than 40 characters is cut off in the confirmation mail, and one that reads like a link is left out
 

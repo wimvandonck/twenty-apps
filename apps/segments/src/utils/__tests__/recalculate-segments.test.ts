@@ -18,7 +18,7 @@ describe('oldestCalculationFirst', () => {
 describe('recalculateSegments', () => {
   const api = (ids: string[]) =>
     ({
-      fetchDynamicSegments: vi.fn(async () => ids.map((id) => ({ id, lastCalculatedAt: null }))),
+      fetchSegmentsToCalculate: vi.fn(async () => ids.map((id) => ({ id, lastCalculatedAt: null }))),
     }) as unknown as TwentyApi;
 
   it('goes on with the next segment when one throws', async () => {

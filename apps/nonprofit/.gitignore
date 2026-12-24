@@ -41,3 +41,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 *.d.ts
+
+# ids of the demo records, see scripts/seed-demo-data.mjs
+.demo-data.json

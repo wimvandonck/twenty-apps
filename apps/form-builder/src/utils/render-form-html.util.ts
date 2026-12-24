@@ -69,7 +69,7 @@ export const renderFormHtml = (
   ];
   const totalCurrency = payment?.currencyCode ?? (choiceCurrencies.length > 1 ? null : (choiceCurrencies[0] ?? 'EUR'));
   const totalHtml =
-    definition.pickers.length > 0 && totalCurrency !== null
+    (definition.pickers.length > 0 || (payment?.amountFields.length ?? 0) > 0) && totalCurrency !== null
       ? `<p class="total" data-total data-currency="${escapeHtml(totalCurrency)}" data-base="${hiddenMicros}" data-locale="${escapeHtml(locale)}">${escapeHtml(messages.total)}: <strong data-total-amount></strong></p>`
       : '';
   // Pickers, the total and the boxes for consents and lists go at the end of

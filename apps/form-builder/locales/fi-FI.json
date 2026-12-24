@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} kopioidaan valinnasta",
   "{column} points at {record}": "{column} viittaa kohteeseen {record}",
   "{line} has no relation to {source}.": "Kohteella {line} ei ole suhdetta kohteeseen {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Maksa verkossa Stripellä heti lähettämisen jälkeen (vaatii Stripe payments -sovelluksen)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Maksa verkossa Stripellä heti lähettämisen jälkeen (vaatii Stripe payments -sovelluksen)",
+  "Replace details that are already filled in": "Korvaa jo täytetyt tiedot",
+  "Anyone who fills in a matching value can change this record.": "Kuka tahansa, joka antaa täsmäävän arvon, voi muuttaa tätä tietuetta."
 }

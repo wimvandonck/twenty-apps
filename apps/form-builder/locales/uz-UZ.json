@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} tanlovdan nusxalanadi",
   "{column} points at {record}": "{column} {record} ga ishora qiladi",
   "{line} has no relation to {source}.": "{line} ning {source} bilan aloqasi yo'q.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Yuborgandan so'ng darhol Stripe orqali onlayn to'lash (Stripe payments ilovasi kerak)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Yuborgandan so'ng darhol Stripe orqali onlayn to'lash (Stripe payments ilovasi kerak)",
+  "Replace details that are already filled in": "To‘ldirilgan ma’lumotlarni almashtirish",
+  "Anyone who fills in a matching value can change this record.": "Mos qiymat kiritgan har kim bu yozuvni o‘zgartirishi mumkin."
 }

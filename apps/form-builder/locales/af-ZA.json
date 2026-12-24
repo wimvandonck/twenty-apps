@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} word van die keuse gekopieer",
   "{column} points at {record}": "{column} wys na {record}",
   "{line} has no relation to {source}.": "{line} het geen verband met {source} nie.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Betaal aanlyn met Stripe net ná die stuur (benodig die Stripe payments-toep)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Betaal aanlyn met Stripe net ná die stuur (benodig die Stripe payments-toep)",
+  "Replace details that are already filled in": "Vervang besonderhede wat reeds ingevul is",
+  "Anyone who fills in a matching value can change this record.": "Enigiemand wat ’n ooreenstemmende waarde invul, kan hierdie rekord verander."
 }

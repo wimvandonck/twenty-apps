@@ -13,19 +13,16 @@ export type ListChanges = {
 // - Someone added by hand who never matched is left alone.
 //
 // A static segment is calculated once: everyone who matches joins, and
-// nobody leaves.
+// nobody leaves. When that takes several runs, matchedBefore holds who the
+// earlier ones added.
 export const computeListChanges = (
   matchedNow: Set<string>,
   matchedBefore: Set<string>,
   currentMembers: Set<string>,
   isStatic: boolean,
 ): ListChanges => {
-  if (isStatic) {
-    return { add: [...matchedNow].filter((id) => !currentMembers.has(id)).sort(), remove: [] };
-  }
-
   const add = [...matchedNow].filter((id) => !matchedBefore.has(id) && !currentMembers.has(id)).sort();
-  const remove = [...matchedBefore].filter((id) => !matchedNow.has(id) && currentMembers.has(id)).sort();
+  const remove = isStatic ? [] : [...matchedBefore].filter((id) => !matchedNow.has(id) && currentMembers.has(id)).sort();
 
   return { add, remove };
 };

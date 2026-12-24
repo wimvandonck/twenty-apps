@@ -72,8 +72,8 @@ const FormBuilder = () => {
   const [newFormName, setNewFormName] = useState<string | null>(null);
   const [tab, setTab] = useState('fields');
 
-  const openForm = useCallback((form: FormSummary, objects: ObjectMetadata[]) => {
-    const opened = openFormDefinition(form.definition, form.name, objects);
+  const openForm = useCallback((form: FormSummary, objects: ObjectMetadata[], lists: ListSummary[] | null) => {
+    const opened = openFormDefinition(form.definition, form.name, objects, lists);
 
     setFormId(form.id);
     setDefinition(opened.definition);
@@ -98,7 +98,7 @@ const FormBuilder = () => {
       setForms(loadedForms);
 
       if (initialForm !== undefined) {
-        openForm(initialForm, objects);
+        openForm(initialForm, objects, lists);
       }
 
       setLoadState({ status: 'READY', objects, lists, emailTypes });
@@ -160,7 +160,7 @@ const FormBuilder = () => {
       setForms([form, ...forms]);
       setNewFormName(null);
       setTab('fields');
-      openForm(form, objects);
+      openForm(form, objects, loadState.lists);
     } catch (error) {
       await enqueueSnackbar({
         message: t('Creating the form failed: {error}', { error: error instanceof Error ? error.message : String(error) }),
@@ -245,7 +245,7 @@ const FormBuilder = () => {
                     const form = forms.find((candidate) => candidate.id === id);
 
                     if (form !== undefined) {
-                      openForm(form, objects);
+                      openForm(form, objects, loadState.lists);
                     }
                   }}
                 />

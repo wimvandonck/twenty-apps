@@ -8,7 +8,7 @@ A Twenty app that keeps a list filled with the people who meet a set of conditio
 A **segment** has a name, a type, a definition and a list:
 
 - **Dynamic** segments are recalculated every 15 minutes and whenever their definition, type or list changes.
-- **Static** segments are calculated when they are created or changed, and only add people.
+- **Static** segments are calculated when they are created or changed, and only add people. A large one can take a few runs of the 15-minute schedule; **Last calculated** stays empty until everyone is on the list.
 
 The members end up in an ordinary Twenty list, so everything built on lists keeps working: email campaigns, the Brevo sync and the preferences page of the Consents app.
 
@@ -20,7 +20,7 @@ When a dynamic segment is recalculated:
 - people added to the list by hand who never matched are left alone
 - on a list that requires an email type in the Consents app, only people who gave that consent join. The others are skipped and join as soon as they give it
 
-**Matches**, **Last calculated** and **Last result** show the outcome. **Last result** reads, for example, "2 joined, 1 left, 3 skipped without consent", or explains what went wrong. When someone could not be added or removed it ends with "1 failed"; the next calculation tries again.
+**Matches**, **Last calculated** and **Last result** show the outcome. **Last result** reads, for example, "2 joined, 1 left, 3 skipped without consent", or explains what went wrong. When someone could not be added or removed it ends with "1 failed"; the next calculation tries again. A large segment can end with "300 follow in the next run": Twenty limits how many changes an app can make per minute, so the rest is added 15 minutes later.
 
 When you give a dynamic segment another list, everyone who matches joins the new list. The members it put on the old list stay there; remove them by hand if you don't want them.
 

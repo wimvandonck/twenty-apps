@@ -237,7 +237,7 @@ export const FORM_PAGE_SCRIPT = `
             }
           } else if (response.ok && body.ok) {
             form.hidden = true;
-            showMessage('success', [form.dataset.success]);
+            showMessage('success', body.notice ? [form.dataset.success, body.notice] : [form.dataset.success]);
           } else {
             button.disabled = false;
             showMessage('error', body.errors && body.errors.length ? body.errors : [form.dataset.genericError]);
@@ -255,5 +255,9 @@ export const FORM_PAGE_SCRIPT = `
   showStep(0, false);
   window.addEventListener('load', reportHeight);
   window.addEventListener('resize', reportHeight);
+  // Back from the checkout, the browser can show the page as it was left.
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) button.disabled = false;
+  });
 })();
 `;

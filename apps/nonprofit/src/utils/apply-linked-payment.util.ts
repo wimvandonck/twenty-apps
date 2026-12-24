@@ -1,14 +1,18 @@
-import { restRecords } from 'src/twenty-client/rest-records';
+import { restRecords, type RestRecord } from 'src/twenty-client/rest-records';
 import { linkedPaymentPatch, type PaidObject } from 'src/utils/linked-payment-patch.util';
+import { retrying } from 'src/utils/retrying.util';
+
+type Records = {
+  getOrFail: (namePlural: string, id: string) => Promise<RestRecord | null>;
+  update: (namePlural: string, id: string, data: Record<string, unknown>) => Promise<void>;
+};
 
 // Brings a record that now points at a payment in line with that payment.
-export const applyLinkedPayment = async (namePlural: PaidObject, recordId: string, paymentId: string | null | undefined) => {
-  if (!paymentId) {
-    return { updated: false };
-  }
-
-  const records = restRecords();
-  const [payment, record] = await Promise.all([records.get('payments', paymentId), records.get(namePlural, recordId)]);
+const takeOverStatus = async (records: Records, namePlural: PaidObject, recordId: string, paymentId: string) => {
+  const [payment, record] = await Promise.all([
+    records.getOrFail('payments', paymentId),
+    records.getOrFail(namePlural, recordId),
+  ]);
 
   if (!payment || !record) {
     return { updated: false };
@@ -26,3 +30,10 @@ export const applyLinkedPayment = async (namePlural: PaidObject, recordId: strin
 
   return { updated: Object.keys(patch).length > 0 };
 };
+
+export const applyLinkedPayment = async (
+  namePlural: PaidObject,
+  recordId: string,
+  paymentId: string | null | undefined,
+  records: Records = restRecords(),
+) => (paymentId ? retrying(() => takeOverStatus(records, namePlural, recordId, paymentId)) : { updated: false });

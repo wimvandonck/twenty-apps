@@ -213,6 +213,48 @@ describe('handleStripeWebhook', () => {
     });
   });
 
+  it('reports money for a payment that is already paid, refunded or gone, but not a repeated event', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const send = async (payment: PaymentRecord | null, body = event) => {
+      const d = deps({ getPayment: vi.fn(async () => payment) });
+
+      expect(await handleStripeWebhook(d, CONFIG, body, signature(body), NOW)).toEqual({ status: 200, handled: false });
+      expect(d.updatePayment).not.toHaveBeenCalled();
+    };
+
+    await send({ ...PAYMENT, status: 'PAID', providerPaymentId: 'pi_1' });
+    await send({ ...PAYMENT, status: 'REFUNDED', providerPaymentId: 'pi_1' });
+    expect(error).not.toHaveBeenCalled();
+
+    await send({ ...PAYMENT, status: 'PAID', providerPaymentId: 'pi_other' });
+    await send({ ...PAYMENT, status: 'PAID', providerPaymentId: null });
+    await send({ ...PAYMENT, status: 'REFUNDED', providerPaymentId: 'pi_other' });
+    await send(null);
+    expect(error).toHaveBeenCalledTimes(4);
+    expect(error.mock.calls[3][0]).toContain('pay-1');
+    error.mockRestore();
+  });
+
+  it('keeps a failed bank payment failed when the event that it started arrives late', async () => {
+    const failed = deps({ getPayment: vi.fn(async () => ({ ...PAYMENT, status: 'FAILED', providerPaymentId: 'pi_1' })) });
+    const started = JSON.parse(event);
+
+    started.data.object.payment_status = 'unpaid';
+
+    const body = JSON.stringify(started);
+
+    expect(await handleStripeWebhook(failed, CONFIG, body, signature(body), NOW)).toEqual({ status: 200, handled: false });
+    expect(failed.updatePayment).not.toHaveBeenCalled();
+  });
+
+  it('leaves a cancelled payment cancelled when its checkout expires, but records money for it', async () => {
+    const cancelled = () => deps({ getPayment: vi.fn(async () => ({ ...PAYMENT, status: 'CANCELLED', providerPaymentId: 'cs_1' })) });
+    const expired = JSON.stringify({ ...JSON.parse(event), type: 'checkout.session.expired' });
+
+    expect(await handleStripeWebhook(cancelled(), CONFIG, expired, signature(expired), NOW)).toEqual({ status: 200, handled: false });
+    expect(await handleStripeWebhook(cancelled(), CONFIG, event, signature(event), NOW)).toEqual({ status: 200, handled: true });
+  });
+
   it('ignores events for no known payment', async () => {
     const other = JSON.stringify({ type: 'customer.created', created: NOW, data: { object: {} } });
 

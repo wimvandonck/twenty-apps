@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column}-ը պատճենվում է ընտրությունից",
   "{column} points at {record}": "{column}-ը ցույց է տալիս {record}",
   "{line} has no relation to {source}.": "{line}-ը կապ չունի {source}-ի հետ։",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Վճարել առցանց Stripe-ով ուղարկելուց անմիջապես հետո (պահանջվում է Stripe payments հավելվածը)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Վճարել առցանց Stripe-ով ուղարկելուց անմիջապես հետո (պահանջվում է Stripe payments հավելվածը)",
+  "Replace details that are already filled in": "Փոխարինել արդեն լրացված տվյալները",
+  "Anyone who fills in a matching value can change this record.": "Յուրաքանչյուր ոք, ով համընկնող արժեք է լրացնում, կարող է փոխել այս գրառումը։"
 }

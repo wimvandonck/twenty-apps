@@ -41,19 +41,20 @@ export const handleStatusEdit = async (
   }
 
   if (consent.status === 'GRANTED' || consent.status === 'WITHDRAWN') {
+    const isGranted = consent.status === 'GRANTED';
+    const filledIn = Date.parse((isGranted ? consent.grantedAt : consent.withdrawnAt) ?? '');
+    // An imported consent brings its own date, which is part of the proof. With
+    // a history, a date on the consent belongs to an earlier change.
+    const hasOwnDate = changes.length === 0 && filledIn <= now;
+    const occurredAt = new Date(hasOwnDate ? filledIn : now).toISOString();
+
     await createConsentChange(store, consentId, {
       action: consent.status,
       source: 'MANUAL',
-      occurredAt: new Date(now).toISOString(),
+      occurredAt,
       note: 'Status changed in Twenty',
     });
-    await updateConsent(
-      store,
-      consentId,
-      consent.status === 'GRANTED'
-        ? { grantedAt: new Date(now).toISOString(), confirmationUrl: null }
-        : { withdrawnAt: new Date(now).toISOString(), confirmationUrl: null },
-    );
+    await updateConsent(store, consentId, { [isGranted ? 'grantedAt' : 'withdrawnAt']: occurredAt, confirmationUrl: null });
 
     return;
   }

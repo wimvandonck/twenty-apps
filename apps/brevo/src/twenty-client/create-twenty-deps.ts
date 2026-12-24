@@ -1,9 +1,15 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 
-import { type SyncedList, type TwentyDeps } from 'src/types/brevo-deps';
+import { type PersonConsent, type PersonContact, type SyncedList, type TwentyDeps } from 'src/types/brevo-deps';
 import { fetchAllPages, type PageGetter } from 'src/utils/fetch-all-pages.util';
 import { isNotFoundError } from 'src/utils/is-not-found-error.util';
-import { escapeLike, pickPersonByEmail } from 'src/utils/pick-person-by-email.util';
+import { isRateLimited } from 'src/utils/is-transient-error.util';
+import { escapeLike, pickPeopleByEmail } from 'src/utils/pick-people-by-email.util';
+
+const RATE_LIMIT_PAUSE_MS = 10_000;
+
+// Without stopWaitingAt, a read refused by the rate limit fails at once.
+export type Patience = { stopWaitingAt?: number; clock?: () => number; sleep?: (ms: number) => Promise<unknown> };
 
 type Row = { id: string } & Record<string, unknown>;
 
@@ -13,13 +19,45 @@ const toList = (row: Row): SyncedList => ({
   // syncMetBrevo is the workspace's own checkbox for lists to sync.
   isSynced: row.syncMetBrevo === true || row.syncWithBrevo === true,
   brevoListId: typeof row.brevoListId === 'number' ? row.brevoListId : null,
+  requiredEmailTypeId:
+    typeof row.requiredEmailTypeId === 'string' && row.requiredEmailTypeId !== '' ? row.requiredEmailTypeId : null,
 });
 
+const toPerson = (row: Row): PersonContact => {
+  const name = (row.name ?? {}) as { firstName?: string; lastName?: string };
+  const email = (row.emails as { primaryEmail?: string } | undefined)?.primaryEmail;
+
+  return {
+    id: row.id,
+    email: email && email !== '' ? email : null,
+    firstName: name.firstName ?? '',
+    lastName: name.lastName ?? '',
+    preferencesUrl: typeof row.preferencesUrl === 'string' && row.preferencesUrl !== '' ? row.preferencesUrl : null,
+  };
+};
+
 // The people, consents and lists the sync reads, over Twenty's REST API.
-export const createTwentyDeps = (client: RestApiClient = new RestApiClient()): TwentyDeps => {
-  const get: PageGetter = (path, query) => client.get(path, { query });
+export const createTwentyDeps = (
+  client: RestApiClient = new RestApiClient(),
+  { stopWaitingAt = 0, clock = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: Patience = {},
+): TwentyDeps => {
+  // Twenty allows about 100 requests a minute per workspace, fewer than the
+  // nightly run needs to read a large one.
+  const get: PageGetter = async (path, query) => {
+    for (;;) {
+      try {
+        return await client.get(path, { query });
+      } catch (error) {
+        if (!isRateLimited(error) || clock() + RATE_LIMIT_PAUSE_MS > stopWaitingAt) {
+          throw error;
+        }
+
+        await sleep(RATE_LIMIT_PAUSE_MS);
+      }
+    }
+  };
   // Every matching record, past the 200 one call returns.
-  const list = (namePlural: string, filter?: string, max = 10_000): Promise<Row[]> =>
+  const list = (namePlural: string, filter?: string, max?: number): Promise<Row[]> =>
     fetchAllPages<Row>(get, `/rest/${namePlural}`, filter ? { filter } : {}, max);
   const one = async (namePlural: string, id: string): Promise<Row | null> => {
     try {
@@ -45,42 +83,70 @@ export const createTwentyDeps = (client: RestApiClient = new RestApiClient()): T
     return emailTypeNames;
   };
 
+  // The lists, read once per run and again after one got its Brevo list.
+  let lists: Promise<SyncedList[]> | undefined;
+  const toConsents = async (rows: Row[]): Promise<Array<PersonConsent & { personId: string }>> => {
+    const names = rows.length > 0 ? await getEmailTypeNames() : new Map<string, unknown>();
+
+    return rows.flatMap((row) => {
+      const emailTypeId = String(row.emailTypeId);
+      const emailTypeName = names.get(emailTypeId);
+
+      return typeof emailTypeName === 'string'
+        ? [{ personId: String(row.personId), emailTypeId, emailTypeName, isGranted: row.status === 'GRANTED' }]
+        : [];
+    });
+  };
+  const withoutPerson = ({ emailTypeId, emailTypeName, isGranted }: PersonConsent): PersonConsent => ({
+    emailTypeId,
+    emailTypeName,
+    isGranted,
+  });
+
   return {
     getPerson: async (personId) => {
       const person = await one('people', personId);
 
-      if (!person) {
-        return null;
+      return person ? toPerson(person) : null;
+    },
+    getPeople: async () => (await list('people')).map(toPerson),
+    getConsents: async (personId) => (await toConsents(await list('consents', `personId[eq]:"${personId}"`))).map(withoutPerson),
+    getConsentsByPerson: async () => {
+      const byPerson = new Map<string, PersonConsent[]>();
+
+      for (const consent of await toConsents(await list('consents'))) {
+        byPerson.set(consent.personId, [...(byPerson.get(consent.personId) ?? []), withoutPerson(consent)]);
       }
 
-      const name = (person.name ?? {}) as { firstName?: string; lastName?: string };
-      const email = (person.emails as { primaryEmail?: string } | undefined)?.primaryEmail;
-
-      return { id: person.id, email: email && email !== '' ? email : null, firstName: name.firstName ?? '', lastName: name.lastName ?? '' };
+      return byPerson;
     },
-    getConsents: async (personId) => {
-      const consents = await list('consents', `personId[eq]:"${personId}"`);
-      const names = consents.length > 0 ? await getEmailTypeNames() : new Map<string, unknown>();
-
-      return consents.flatMap((consent) => {
-        const emailTypeName = names.get(String(consent.emailTypeId));
-
-        return typeof emailTypeName === 'string' ? [{ emailTypeName, isGranted: consent.status === 'GRANTED' }] : [];
-      });
-    },
+    getEmailTypeNames: async () =>
+      [...(await getEmailTypeNames()).values()].filter((name): name is string => typeof name === 'string'),
     getList: async (listId) => {
       const row = await one('messageLists', listId);
 
       return row ? toList(row) : null;
     },
-    getSyncedLists: async () => (await list('messageLists')).map(toList).filter((entry) => entry.isSynced),
+    getLists: () => {
+      lists ??= list('messageLists')
+        .then((rows) => rows.map(toList))
+        .catch((error: unknown) => {
+          lists = undefined;
+          throw error;
+        });
+
+      return lists;
+    },
     setBrevoListId: async (listId, brevoListId) => {
       await client.patch(`/rest/messageLists/${listId}`, { brevoListId });
+      lists = undefined;
     },
     getMemberPersonIds: async (listId) =>
       (await list('messageListMembers', `listId[eq]:"${listId}"`)).map((member) => String(member.personId)),
-    findPersonIdByEmail: async (email) =>
-      pickPersonByEmail(await list('people', `emails.primaryEmail[ilike]:"${escapeLike(email.replace(/"/g, ''))}"`, 10), email),
+    getMemberListIds: async (personId) =>
+      (await list('messageListMembers', `personId[eq]:"${personId}"`)).map((member) => String(member.listId)),
+    findPersonIdsByEmail: async (email) =>
+      pickPeopleByEmail(await list('people', `emails.primaryEmail[ilike]:"${escapeLike(email.replace(/"/g, ''))}"`), email),
     withdrawAllConsents: async (personId) => {
       const active = (await list('consents', `personId[eq]:"${personId}"`)).filter(
         (consent) => consent.status === 'GRANTED' || consent.status === 'PENDING',
@@ -102,7 +168,8 @@ export const createTwentyDeps = (client: RestApiClient = new RestApiClient()): T
       (await list('messageLists')).map(toList).filter((entry) => entry.brevoListId !== null && brevoListIds.includes(entry.brevoListId)),
     removeMembership: async (listId, personId) => {
       for (const member of await list('messageListMembers', `listId[eq]:"${listId}",personId[eq]:"${personId}"`)) {
-        await client.delete(`/rest/messageListMembers/${member.id}`);
+        // Without soft_delete Twenty destroys the record, which the app's role does not allow.
+        await client.delete(`/rest/messageListMembers/${member.id}`, { query: { soft_delete: true } });
       }
     },
   };

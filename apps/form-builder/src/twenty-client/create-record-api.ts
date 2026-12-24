@@ -15,6 +15,16 @@ export const createRecordApi = (client: RestApiClient): RecordApi => ({
 
     return Object.values(response.data)[0]?.[0]?.id ?? null;
   },
+  read: async (objectNamePlural, id) => {
+    const response = await client.get<{ data: Record<string, Record<string, unknown> | null> }>(`/rest/${objectNamePlural}/${id}`);
+    const record = Object.values(response.data)[0];
+
+    if (!record) {
+      throw new Error('The matched record is gone');
+    }
+
+    return record;
+  },
   create: async (objectNamePlural, data) => {
     const response = await client.post<RecordResponse>(`/rest/${objectNamePlural}`, data);
 
@@ -24,6 +34,7 @@ export const createRecordApi = (client: RestApiClient): RecordApi => ({
     await client.patch(`/rest/${objectNamePlural}/${id}`, data);
   },
   remove: async (objectNamePlural, id) => {
-    await client.delete(`/rest/${objectNamePlural}/${id}`);
+    // Without soft_delete Twenty destroys the record, which the app's role does not allow.
+    await client.delete(`/rest/${objectNamePlural}/${id}`, { query: { soft_delete: true } });
   },
 });

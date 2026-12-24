@@ -32,6 +32,7 @@ const VALUES = {
 
 const createApi = (overrides: Partial<RecordApi> = {}): RecordApi => ({
   findIdByFilter: vi.fn(async () => null),
+  read: vi.fn(async () => ({})),
   create: vi.fn(async (objectNamePlural: string) => `${objectNamePlural}-id`),
   update: vi.fn(async () => undefined),
   remove: vi.fn(async () => undefined),
@@ -117,6 +118,13 @@ describe('a failed submission and matched records', () => {
     expect(await processSubmission({ ...DEFINITION, lists: [NEWSLETTER] }, VALUES, api, MESSAGES)).toEqual({ ok: true });
     expect(api.update).toHaveBeenCalledWith('people', 'existing', expect.objectContaining({ companyId: 'companies-id' }));
     expect(api.create).toHaveBeenCalledWith('messageListMembers', { listId: NEWSLETTER.listId, personId: 'existing' });
+  });
+
+  it('respects a box left unticked, also when the list could not be read and the form says always', async () => {
+    const api = createApi();
+
+    await processSubmission({ ...DEFINITION, lists: [NEWSLETTER] }, VALUES, api, MESSAGES, { [NEWSLETTER.key]: false });
+    expect(api.create).not.toHaveBeenCalledWith('messageListMembers', expect.anything());
   });
 
   it('logs the status of a failed request, never its address', async () => {

@@ -188,5 +188,7 @@
   "{column} is copied from the choice": "{column} é copiado da opção",
   "{column} points at {record}": "{column} aponta para {record}",
   "{line} has no relation to {source}.": "{line} não tem relação com {source}.",
-  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Pagar online com Stripe logo após enviar (requer a app Stripe payments)"
+  "Pay online with Stripe right after sending (needs the Stripe payments app)": "Pagar online com Stripe logo após enviar (requer a app Stripe payments)",
+  "Replace details that are already filled in": "Substituir dados que já estão preenchidos",
+  "Anyone who fills in a matching value can change this record.": "Qualquer pessoa que introduza um valor correspondente pode alterar este registo."
 }

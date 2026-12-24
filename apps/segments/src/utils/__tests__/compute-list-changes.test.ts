@@ -21,7 +21,8 @@ describe('computeListChanges', () => {
     expect(computeListChanges(set('a'), set('a'), set('a', 'manual'), false)).toEqual({ add: [], remove: [] });
   });
 
-  it('only adds for a static segment', () => {
-    expect(computeListChanges(set('a', 'b'), set('a', 'c'), set('c'), true)).toEqual({ add: ['a', 'b'], remove: [] });
+  it('only adds for a static segment, and nobody an earlier run added already', () => {
+    expect(computeListChanges(set('a', 'b'), set(), set('c'), true)).toEqual({ add: ['a', 'b'], remove: [] });
+    expect(computeListChanges(set('a', 'b'), set('a', 'c'), set('c'), true)).toEqual({ add: ['b'], remove: [] });
   });
 });

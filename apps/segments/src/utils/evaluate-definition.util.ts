@@ -16,7 +16,10 @@ export const aggregateFieldName = (measure: Measure): string =>
     ? 'totalCount'
     : measure.aggregate.toLowerCase() + measure.field.split('.').map(capitalize).join('');
 
-const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
+// A comma counts as a decimal sign with one or two digits after it; "1,250"
+// could mean two things and is refused.
+const PLAIN_NUMBER = /^-?\d+(\.\d+|,\d{1,2})?$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
 
 // Amounts are stored in millionths; definitions use whole units. Text is a
 // number when it reads as one ("50") and a date otherwise.
@@ -24,7 +27,9 @@ const toComparable = (measure: Measure, value: number | string, now: Date): numb
   const text = typeof value === 'string' ? value.trim() : '';
 
   if (typeof value === 'string' && !PLAIN_NUMBER.test(text)) {
-    const time = Date.parse(resolveRelativeDate(text, now));
+    const date = resolveRelativeDate(text, now);
+    // Date.parse would read "12,5" as a day in December.
+    const time = ISO_DATE.test(date) ? Date.parse(date) : NaN;
 
     if (Number.isNaN(time)) {
       throw new Error(`"${value}" is not a number or a date`);
@@ -33,7 +38,7 @@ const toComparable = (measure: Measure, value: number | string, now: Date): numb
     return time;
   }
 
-  const number = Number(typeof value === 'string' ? text : value);
+  const number = Number(typeof value === 'string' ? text.replace(',', '.') : value);
 
   return measure.aggregate !== 'COUNT' && measure.field.endsWith('amountMicros') ? number * 1_000_000 : number;
 };

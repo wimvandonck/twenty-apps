@@ -36,6 +36,32 @@ describe('createTwentyDeps', () => {
     await expect(client({ '/rest/people/ann': failure(400, { messages: ['Invalid id'] }) }).deps.getPerson('ann')).rejects.toThrow('400');
   });
 
+  it('waits for the rate limit while reading a large workspace, until its time is up', async () => {
+    let time = 0;
+    let left = 100;
+    const get = async (_path: string, { query }: { query: Record<string, unknown> }) => {
+      left -= 1;
+
+      if (left < 0) throw failure(429);
+
+      const page = Number(query.starting_after ?? 0);
+
+      return { data: { people: [{ id: `person-${page}` }] }, pageInfo: { hasNextPage: page < 249, endCursor: String(page + 1) } };
+    };
+    const deps = (stopWaitingAt: number) =>
+      createTwentyDeps({ get } as unknown as RestApiClient, {
+        stopWaitingAt,
+        clock: () => time,
+        sleep: async (ms) => {
+          time += ms;
+          left = time % 60_000 === 0 ? 100 : left;
+        },
+      });
+
+    expect(await deps(780_000).getPeople()).toHaveLength(250);
+    await expect(deps(time + 5000).getPeople()).rejects.toThrow('429');
+  });
+
   it('fails when the email types cannot be read, instead of leaving consents out', async () => {
     const { deps } = client({ '/rest/consents': consents, '/rest/emailTypes': failure(429) });
 
@@ -64,12 +90,40 @@ describe('createTwentyDeps', () => {
     });
 
     const expected = [
-      { emailTypeName: 'Nieuwsbrief', isGranted: true },
-      { emailTypeName: 'Acties', isGranted: false },
+      { emailTypeId: 'news', emailTypeName: 'Nieuwsbrief', isGranted: true },
+      { emailTypeId: 'actions', emailTypeName: 'Acties', isGranted: false },
     ];
 
     expect(await deps.getConsents('ann')).toEqual(expected);
     expect(await deps.getConsents('bob')).toEqual(expected);
     expect(get.mock.calls.filter(([path]) => path.startsWith('/rest/emailTypes'))).toHaveLength(1);
+  });
+
+  it('removes a membership without asking Twenty to destroy it, which the role does not allow', async () => {
+    const fetchMock = vi.fn(async (_url: string, init: { method: string }) =>
+      new Response(JSON.stringify(init.method === 'GET' ? { data: { messageListMembers: [{ id: 'm1' }] } } : { data: {} })),
+    );
+    const { RestApiClient } = await import('twenty-client-sdk/rest');
+    const rest = new RestApiClient({ baseUrl: 'https://crm.test', token: 't', fetch: fetchMock as never });
+
+    await createTwentyDeps(rest).removeMembership('climate', 'ann');
+
+    const deletes = fetchMock.mock.calls.filter(([, init]) => init.method === 'DELETE').map(([url]) => url);
+
+    expect(deletes).toEqual(['https://crm.test/rest/messageListMembers/m1?soft_delete=true']);
+  });
+
+  it('reads the lists again after one got its Brevo list', async () => {
+    const get = vi.fn(async () => ({ data: { messageLists: [{ id: 'climate', syncWithBrevo: true, requiredEmailTypeId: 'news' }] } }));
+    const deps = createTwentyDeps({ get, patch: vi.fn() } as unknown as RestApiClient);
+
+    expect(await deps.getLists()).toEqual([
+      { id: 'climate', name: '', isSynced: true, brevoListId: null, requiredEmailTypeId: 'news' },
+    ]);
+    await deps.getLists();
+    expect(get).toHaveBeenCalledTimes(1);
+    await deps.setBrevoListId('climate', 5);
+    await deps.getLists();
+    expect(get).toHaveBeenCalledTimes(2);
   });
 });

@@ -4,7 +4,9 @@ import { Response, type RoutePayload } from 'twenty-sdk/logic-function';
 
 import { RENDER_FORM_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 import { createRelationRecordLoader } from 'src/twenty-client/create-relation-record-loader';
+import { fetchLists } from 'src/twenty-client/fetch-lists';
 import { fetchPublishedForm } from 'src/twenty-client/fetch-published-form';
+import { applyListRequirements } from 'src/utils/apply-list-requirements.util';
 import { escapeHtml } from 'src/utils/escape-html.util';
 import { getPublicFormMessages } from 'src/utils/get-public-form-messages.util';
 import { loadPickerChoices } from 'src/utils/load-picker-choices.util';
@@ -38,7 +40,9 @@ const handler = async (event: RoutePayload) => {
 
   const pickerChoices = await loadPickerChoices(definition, createRelationRecordLoader(client));
 
-  return new Response(renderFormHtml(definition, messages, locale, pickerChoices), { status: 200, headers: HTML_HEADERS });
+  const current = applyListRequirements(definition, definition.lists.length > 0 ? await fetchLists(client) : null);
+
+  return new Response(renderFormHtml(current, messages, locale, pickerChoices), { status: 200, headers: HTML_HEADERS });
 };
 
 export default defineLogicFunction({

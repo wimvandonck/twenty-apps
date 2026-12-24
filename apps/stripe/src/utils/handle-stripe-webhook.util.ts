@@ -31,7 +31,33 @@ export const handleStripeWebhook = async (
   const change = paymentPatchForEvent(event);
   const payment = change ? await deps.getPayment(change.paymentId) : null;
 
-  if (!change || !payment || payment.status === 'PAID' || payment.status === 'REFUNDED') {
+  if (!change) {
+    return { status: 200, handled: false };
+  }
+
+  const isPaid = change.patch.status === 'PAID';
+
+  if (!payment || payment.status === 'PAID' || payment.status === 'REFUNDED') {
+    const isRepeat =
+      payment !== null && payment.providerPaymentId !== null && payment.providerPaymentId === (change.paymentIntentId ?? change.sessionId);
+
+    // Money nobody expects: only a person can decide to refund it.
+    if (isPaid && !isRepeat) {
+      console.error(
+        `Stripe received money through checkout ${change.sessionId} (${change.paymentIntentId}) for payment ${change.paymentId}, which ${payment ? `is already ${payment.status.toLowerCase()}` : 'no longer exists'}: check whether it has to be refunded`,
+      );
+    }
+
+    return { status: 200, handled: false };
+  }
+
+  // A cancelled payment stays cancelled, unless it was paid after all.
+  if (payment.status === 'CANCELLED' && !isPaid) {
+    return { status: 200, handled: false };
+  }
+
+  // Events can arrive out of order: a bank payment that failed is not on its way again.
+  if (payment.status === 'FAILED' && change.patch.status === 'PENDING' && payment.providerPaymentId === change.paymentIntentId) {
     return { status: 200, handled: false };
   }
 
@@ -43,12 +69,12 @@ export const handleStripeWebhook = async (
     payment.providerPaymentId === change.sessionId ||
     payment.providerPaymentId === change.paymentIntentId;
 
-  if (!isCurrent && change.patch.status !== 'PAID') {
+  if (!isCurrent && !isPaid) {
     return { status: 200, handled: false };
   }
 
   // Retrying cannot repair another amount, so Stripe gets a 200.
-  if (change.patch.status === 'PAID' && !sessionPaysPayment(event.data?.object ?? {}, payment)) {
+  if (isPaid && !sessionPaysPayment(event.data?.object ?? {}, payment)) {
     console.error(
       `Stripe checkout ${change.sessionId} was paid, but not for the amount of payment ${payment.id}: the payment is not marked paid`,
       {
@@ -62,7 +88,7 @@ export const handleStripeWebhook = async (
 
   const patch = { ...change.patch };
 
-  if (patch.status === 'PAID' && change.paymentIntentId) {
+  if (isPaid && change.paymentIntentId) {
     const methodType = await deps.fetchPaymentMethodType(change.paymentIntentId).catch(() => null);
 
     if (methodType) {

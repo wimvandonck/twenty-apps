@@ -28,6 +28,7 @@ const createApi = ({ segment, matching, members, siblingMatches = [] }: Setup) =
     fetchSiblingMatchedPersonIds: vi.fn(async () => new Set(siblingMatches)),
     fetchRequiredEmailTypeId: vi.fn(async () => null),
     fetchConsentedPersonIds: vi.fn(async () => new Set<string>()),
+    addListMembers: vi.fn(async (_listId: string, _personIds: string[]) => undefined),
     addListMember: vi.fn(async () => undefined),
     removeListMember: vi.fn(async () => undefined),
     updateSegment: vi.fn(async (_id: string, _data: Record<string, unknown>) => undefined),
@@ -43,7 +44,7 @@ describe('recalculateSegment', () => {
     const api = createApi({ segment: { matchedPersonIds: ['an', 'bram'] }, matching: ['an', 'charlotte'], members: ['an', 'bram'] });
 
     expect(await recalculateSegment(api, 'a', NOW)).toMatchObject({ matched: 2, added: 1, removed: 1 });
-    expect(api.addListMember).toHaveBeenCalledWith('list', 'charlotte');
+    expect(api.addListMembers).toHaveBeenCalledWith('list', ['charlotte']);
     expect(api.removeListMember).toHaveBeenCalledWith('member-bram');
     expect(saved(api)).toMatchObject({ lastResult: '1 joined, 1 left', matchedPersonIds: ['an', 'charlotte'] });
   });
@@ -66,7 +67,7 @@ describe('recalculateSegment', () => {
     const api = createApi({ segment: { matchedPersonIds: ['an', 'bram'] }, matching: ['an', 'bram'], members: [] });
 
     expect(await recalculateSegment(api, 'a', NOW, { isNewList: true })).toMatchObject({ added: 2, removed: 0 });
-    expect(api.addListMember).toHaveBeenCalledTimes(2);
+    expect(api.addListMembers).toHaveBeenCalledWith('list', ['an', 'bram']);
   });
 
   it('does not take people off a new list because they matched on the old one', async () => {
@@ -80,6 +81,7 @@ describe('recalculateSegment', () => {
   it('goes on after a failed add and tries that person again next time', async () => {
     const api = createApi({ matching: ['an', 'bram', 'charlotte'], members: [] });
 
+    api.addListMembers.mockRejectedValueOnce(new Error('One of them exists already'));
     api.addListMember.mockRejectedValueOnce(new Error('Twenty is busy'));
 
     expect(await recalculateSegment(api, 'a', NOW)).toMatchObject({ added: 2, failed: 1 });

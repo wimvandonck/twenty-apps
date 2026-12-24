@@ -1,6 +1,21 @@
-import { type BrevoDeps } from 'src/types/brevo-deps';
+import { type BrevoContact, type BrevoDeps } from 'src/types/brevo-deps';
+import { BrevoError } from 'src/utils/brevo-error.util';
 
 const BREVO_API = 'https://api.brevo.com/v3';
+// The most one call returns.
+const CONTACTS_PAGE = 1000;
+
+// A contact can have only a phone number and then has no email.
+const toContact = (row: Record<string, unknown>): BrevoContact[] =>
+  typeof row.email === 'string' && row.email !== ''
+    ? [
+        {
+          email: row.email,
+          listIds: Array.isArray(row.listIds) ? row.listIds.filter((id): id is number => typeof id === 'number') : [],
+          attributes: (row.attributes ?? {}) as Record<string, unknown>,
+        },
+      ]
+    : [];
 
 // Brevo's contacts API with an API key. Attributes and the folder are looked
 // up once per run.
@@ -15,18 +30,24 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
     });
     const json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
 
-    return { ok: response.ok, status: response.status, json };
+    const reset = Number(response.headers?.get('x-sib-ratelimit-reset') || NaN);
+
+    return { ok: response.ok, status: response.status, json, retryAfterSeconds: Number.isFinite(reset) ? reset : null };
   };
-  const fail = (what: string, result: { status: number; json: Record<string, unknown> }) =>
-    new Error(`Brevo ${what} failed (${result.status}): ${String(result.json.message ?? '')}`);
+  const fail = (what: string, result: Awaited<ReturnType<typeof call>>) =>
+    new BrevoError(
+      `Brevo ${what} failed (${result.status}): ${String(result.json.message ?? '')}`,
+      result.status,
+      result.retryAfterSeconds,
+    );
 
   return {
-    ensureBooleanAttribute: async (name) => {
+    ensureAttribute: async (name, type) => {
       if (known.has(name)) {
         return;
       }
 
-      const result = await call('POST', `/contacts/attributes/normal/${encodeURIComponent(name)}`, { type: 'boolean' });
+      const result = await call('POST', `/contacts/attributes/normal/${encodeURIComponent(name)}`, { type });
 
       // 400 means the attribute exists already.
       if (!result.ok && result.status !== 400) {
@@ -38,6 +59,11 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
     createList: async (name) => {
       if (folderId === null) {
         const folders = await call('GET', '/contacts/folders?limit=50&offset=0');
+
+        if (!folders.ok) {
+          throw fail('reading the folders', folders);
+        }
+
         const existing = ((folders.json.folders as Array<{ id: number; name: string }> | undefined) ?? []).find(
           (folder) => folder.name === folderName,
         );
@@ -68,6 +94,39 @@ export const createBrevoDeps = (apiKey: string, folderName: string): BrevoDeps =
 
       if (!result.ok && result.status !== 404) {
         throw fail(`deleting list ${brevoListId}`, result);
+      }
+    },
+    getContact: async (email) => {
+      const result = await call('GET', `/contacts/${encodeURIComponent(email)}?identifierType=email_id`);
+
+      if (result.status === 404) {
+        return null;
+      }
+
+      if (!result.ok) {
+        throw fail('reading a contact', result);
+      }
+
+      return toContact({ ...result.json, email })[0];
+    },
+    getContacts: async () => {
+      const contacts: BrevoContact[] = [];
+
+      // Oldest first, so a contact added meanwhile does not shift the pages.
+      for (let offset = 0; ; offset += CONTACTS_PAGE) {
+        const result = await call('GET', `/contacts?limit=${CONTACTS_PAGE}&offset=${offset}&sort=asc`);
+
+        if (!result.ok) {
+          throw fail('reading the contacts', result);
+        }
+
+        const rows = (result.json.contacts as Array<Record<string, unknown>> | undefined) ?? [];
+
+        contacts.push(...rows.flatMap(toContact));
+
+        if (rows.length < CONTACTS_PAGE) {
+          return contacts;
+        }
       }
     },
     upsertContact: async (body) => {
