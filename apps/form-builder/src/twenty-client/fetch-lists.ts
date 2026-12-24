@@ -1,6 +1,6 @@
-import { LIST_OBJECT_NAME_PLURAL } from 'src/constants/list-objects';
+import { LIST_OBJECT_NAME_PLURAL, MAX_LISTS } from 'src/constants/list-objects';
 import { type Reader } from 'src/twenty-client/create-patient-reader';
-import { isMissing } from 'src/twenty-client/is-missing';
+import { isMissingObject } from 'src/twenty-client/is-missing';
 import { type ListSummary } from 'src/types/list-summary';
 
 type ListsResponse = {
@@ -12,14 +12,14 @@ type ListsResponse = {
 export const fetchLists = async (client: Reader): Promise<ListSummary[] | null> => {
   try {
     const response = await client.get<ListsResponse>(`/rest/${LIST_OBJECT_NAME_PLURAL}`, {
-      query: { limit: 200 },
+      query: { limit: MAX_LISTS },
     });
 
     return (Object.values(response.data)[0] ?? [])
       .map(({ id, name, requiredEmailTypeId }) => ({ id, name: name ?? '', requiredEmailTypeId: requiredEmailTypeId ?? null }))
       .sort((a, b) => a.name.localeCompare(b.name));
   } catch (error) {
-    if (!isMissing(error)) {
+    if (!isMissingObject(error)) {
       throw error;
     }
 

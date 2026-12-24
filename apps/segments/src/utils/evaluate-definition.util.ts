@@ -8,8 +8,6 @@ import {
 import { type SegmentDeps } from 'src/types/segment-deps';
 import { resolveRelativeDate, resolveRelativeDates, startOfDayInBelgium } from 'src/utils/resolve-relative-dates.util';
 
-const PEOPLE_PER_REQUEST = 200;
-
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // "SUM" of "amount.amountMicros" is the GraphQL field sumAmountAmountMicros.
@@ -182,16 +180,9 @@ const withoutTrashed = async (personIds: Set<string>, context: Context): Promise
     return intersect([personIds, await context.allPersonIds]);
   }
 
-  const ids = [...personIds];
-  const existing = new Set<string>();
+  const trashed = personIds.size > 0 ? new Set(await context.deps.findTrashedPersonIds()) : new Set<string>();
 
-  for (let start = 0; start < ids.length; start += PEOPLE_PER_REQUEST) {
-    const found = await context.deps.findPersonIds({ id: { in: ids.slice(start, start + PEOPLE_PER_REQUEST) } });
-
-    found.forEach((id) => existing.add(id));
-  }
-
-  return intersect([personIds, existing]);
+  return new Set([...personIds].filter((id) => !trashed.has(id)));
 };
 
 // The ids of the people who meet the definition.

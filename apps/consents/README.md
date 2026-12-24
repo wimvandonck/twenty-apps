@@ -31,7 +31,7 @@ Twenty's own campaigns go to every member of a list and do not look at consent. 
 
 - Someone who withdraws, or whose consent is deleted, leaves those lists. They don't come back by consenting again: they choose their topics again on the preferences page or in a form.
 - Someone who joins without consent, through a form, by hand or by an import, is taken off again. When they give or confirm their consent within 30 days, the app puts them on the list.
-- Every hour the app goes over all these lists and takes off whoever is left without consent.
+- Every hour the app goes over all these lists and takes off whoever is left without consent. While it is still working through a large import of consents, it waits with that.
 
 > **Before you set a required email type on a list that already has members**, record their consents first, for example by importing them. Within the hour everyone without a granted consent leaves the list. Their memberships go to Twenty's trash.
 

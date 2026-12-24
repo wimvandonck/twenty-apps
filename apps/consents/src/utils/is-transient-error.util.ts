@@ -13,5 +13,7 @@ export const isTransientError = (error: unknown): boolean => {
 
   return status !== null
     ? status === 429 || status >= 500
-    : error instanceof TypeError && /fetch|network|terminated/i.test(error.message);
+    : (error instanceof TypeError && /fetch|network|terminated/i.test(error.message)) ||
+        // The app's own key-value store only names the status in its message.
+        (error instanceof Error && /\bHTTP (429|5\d\d)\b/.test(error.message));
 };

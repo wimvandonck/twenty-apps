@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { createMemoryRecordStore } from 'src/twenty-client/__tests__/memory-record-store';
+import { setListMembership } from 'src/twenty-client/set-list-membership';
 import { type RecordStore, type StoredRecord } from 'src/types/record-store';
 import { createMemo } from 'src/utils/__tests__/create-memo';
-import { settleAllLists, settleListsOfPerson, settleNewMember } from 'src/utils/list-consent.util';
+import { joinWaitingLists, settleAllLists, settleListsOfPerson, settleNewMember } from 'src/utils/list-consent.util';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2027-01-10T10:00:00.000Z');
@@ -121,5 +122,37 @@ describe('lists that require consent', () => {
     // Bob had asked for it and joins when he confirms.
     tables.consents[1].status = 'GRANTED';
     expect((await settleListsOfPerson(store, memo, 'bob', 'news', NOW)).joined).toBe(1);
+  });
+
+  it('keep someone whose history says granted while the consent is still behind', async () => {
+    const { store, tables } = seed([consent('ann', null), consent('bob', 'WITHDRAWN')], [member('climate', 'ann'), member('climate', 'bob')]);
+
+    tables.consentChanges = ['ann', 'bob'].map((id) => ({ id: `change-${id}`, consentId: `consent-${id}`, action: 'GRANTED', createdAt: OLD }));
+
+    expect(await settleAllLists(store, createMemo(), NOW, settled)).toBe(1);
+    expect(listsOf(tables.messageListMembers, 'ann')).toEqual(['climate']);
+  });
+
+  it('get someone the hourly run took off, who joined shortly before, once they consent', async () => {
+    const { store, tables } = seed([], [member('climate', 'ann'), member('climate', 'bob', '2026-11-01T00:00:00.000Z')]);
+    const memo = createMemo();
+
+    expect(await settleAllLists(store, memo, NOW, settled)).toBe(2);
+    tables.consents.push(consent('ann', 'GRANTED'), consent('bob', 'GRANTED'));
+
+    // The functions that react to the consents never ran.
+    await joinWaitingLists(store, memo, tables.consents, NOW + DAY);
+    expect(listsOf(tables.messageListMembers, 'ann')).toEqual(['climate']);
+    expect(listsOf(tables.messageListMembers, 'bob')).toEqual([]);
+  });
+
+  it('accept that another run changed the same membership first', async () => {
+    const { store } = seed([], [member('climate', 'ann')]);
+    const refuse = (status: number, message: string) => async () => Promise.reject(Object.assign(new Error('refused'), { status, body: { messages: [message] } }));
+    const taken = { ...store, create: refuse(400, 'A duplicate entry was detected'), remove: refuse(404, 'Record not found') };
+
+    await setListMembership(taken, 'climate', 'bob', true);
+    await setListMembership(taken, 'climate', 'ann', false);
+    await expect(setListMembership({ ...store, create: refuse(400, 'Invalid') }, 'climate', 'bob', true)).rejects.toThrow('refused');
   });
 });

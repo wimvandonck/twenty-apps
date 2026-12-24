@@ -46,9 +46,9 @@ export type BrevoContact = { email: string; listIds: number[]; attributes: Recor
 // What the flows need from Brevo.
 export type BrevoDeps = {
   ensureAttribute: (name: string, type: 'boolean' | 'text') => Promise<void>;
-  // With the ids in use, it first takes an empty list of that name in the
-  // app's folder that a run that was cut off left behind.
-  createList: (name: string, usedIds?: number[]) => Promise<number>;
+  createList: (name: string) => Promise<number>;
+  // An empty list of that name in the app's folder, or null.
+  findEmptyList: (name: string, usedIds: number[]) => Promise<number | null>;
   hasList: (brevoListId: number) => Promise<boolean>;
   deleteList: (brevoListId: number) => Promise<void>;
   getContact: (email: string) => Promise<BrevoContact | null>;

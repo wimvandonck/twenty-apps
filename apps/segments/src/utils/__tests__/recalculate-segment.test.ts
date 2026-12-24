@@ -101,18 +101,18 @@ describe('recalculateSegment', () => {
     expect(saved(api)).toMatchObject({ lastResult: '0 joined, 1 left, 1 failed', matchedPersonIds: { listId: 'list', personIds: ['an'] } });
   });
 
-  it('lets someone who withdrew join again after a new consent', async () => {
+  it('does not put someone who withdrew back on the list after a new consent', async () => {
     const api = createApi({ segment: { matchedPersonIds: ['an', 'bram'] }, matching: ['an', 'bram'], members: ['an'] });
 
     api.fetchRequiredEmailTypeId.mockResolvedValue('news' as unknown as null);
-    api.fetchConsentedPersonIds.mockResolvedValue(new Set(['an']));
-    await recalculateSegment(api, 'a', NOW);
-    expect(saved(api)).toMatchObject({ matchedPersonIds: { listId: 'list', personIds: ['an'] } });
 
-    api.fetchConsentedPersonIds.mockResolvedValue(new Set(['an', 'bram']));
-    api.fetchSegment.mockResolvedValue({ ...(await api.fetchSegment()), matchedPersonIds: ['an'] as never });
-    await recalculateSegment(api, 'a', NOW);
-    expect(api.addListMembers).toHaveBeenCalledWith('list', ['bram']);
+    for (const consented of [['an'], ['an', 'bram']]) {
+      api.fetchConsentedPersonIds.mockResolvedValue(new Set(consented));
+      await recalculateSegment(api, 'a', NOW);
+      expect(saved(api)).toMatchObject({ matchedPersonIds: { listId: 'list', personIds: ['an', 'bram'] } });
+    }
+
+    expect(api.addListMembers).not.toHaveBeenCalled();
   });
 
   it('reports the error when the result cannot be saved either', async () => {

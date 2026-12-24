@@ -1,5 +1,5 @@
 import { type Reader } from 'src/twenty-client/create-patient-reader';
-import { isMissing } from 'src/twenty-client/is-missing';
+import { isMissingObject } from 'src/twenty-client/is-missing';
 import { type EmailTypeSummary } from 'src/types/email-type-summary';
 
 type EmailTypesResponse = {
@@ -18,7 +18,7 @@ export const fetchEmailTypes = async (client: Reader): Promise<EmailTypeSummary[
       .map(({ id, name, consentText }) => ({ id, name: name ?? '', consentText: consentText ?? '' }))
       .sort((a, b) => a.name.localeCompare(b.name));
   } catch (error) {
-    if (!isMissing(error)) {
+    if (!isMissingObject(error)) {
       throw error;
     }
 

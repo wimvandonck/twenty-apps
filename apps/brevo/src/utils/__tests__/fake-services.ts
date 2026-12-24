@@ -77,6 +77,7 @@ export const fakeServices = (initial: Partial<FakeState> = {}) => {
       state.attributes[name] = type;
     },
     createList: async () => nextListId++,
+    findEmptyList: async () => null,
     hasList: async () => true,
     deleteList: async () => undefined,
     getContact: async (email) => (state.contacts[email] ? { email, ...state.contacts[email] } : null),

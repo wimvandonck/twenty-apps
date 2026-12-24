@@ -117,7 +117,8 @@ describe('syncMembership', () => {
     await syncMembership(twenty, brevo, 'climate', 'ann');
     await syncMembership(twenty, brevo, 'climate', 'ann');
 
-    expect(brevo.createList.mock.calls).toEqual([['Klimaat', []]]);
+    expect(brevo.createList.mock.calls).toEqual([['Klimaat']]);
+    expect(brevo.findEmptyList).not.toHaveBeenCalled();
     expect(state.lists[0].brevoListId).toBe(99);
     expect(state.contacts[ANN].listIds).toEqual([99]);
   });
@@ -151,8 +152,20 @@ describe('ensureBrevoList', () => {
     const twin = list({ id: 'twin', brevoListId: 5 });
     const { twenty, brevo } = fakeServices({ lists: [list({ brevoListId: null }), twin] });
 
-    await ensureBrevoList(twenty, brevo, list({ brevoListId: null }));
-    expect(brevo.createList).toHaveBeenCalledWith('Klimaat', undefined);
+    await ensureBrevoList(twenty, brevo, list({ brevoListId: null }), { reusesEmptyList: true });
+    expect(brevo.findEmptyList).not.toHaveBeenCalled();
+    expect(brevo.createList).toHaveBeenCalledWith('Klimaat');
+  });
+
+  it('never deletes a left behind Brevo list when another run was first', async () => {
+    const { twenty, brevo } = fakeServices();
+
+    brevo.findEmptyList.mockResolvedValue(9);
+    twenty.getList.mockResolvedValue(list({ brevoListId: 77 }));
+
+    expect(await ensureBrevoList(twenty, brevo, list({ brevoListId: null }), { reusesEmptyList: true })).toBe(77);
+    expect(brevo.createList).not.toHaveBeenCalled();
+    expect(brevo.deleteList).not.toHaveBeenCalled();
   });
 });
 

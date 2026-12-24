@@ -85,7 +85,7 @@ describe('phone numbers', () => {
     const result = await processSubmission(definition, { ...VALUES, person: { ...VALUES.person, phones: '0470 12 34 5' } }, api, MESSAGES);
 
     log.mockRestore();
-    expect(result).toEqual({ ok: false, status: 422, errors: ['Phone must be a phone number, such as +32 470 12 34 56'] });
+    expect(result).toEqual({ ok: false, status: 422, hasWritten: true, errors: ['Phone must be a phone number, such as +32 470 12 34 56'] });
     expect(api.remove).toHaveBeenCalledWith('companies', 'companies-id');
   });
 });

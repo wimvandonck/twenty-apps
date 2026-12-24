@@ -6,6 +6,7 @@ import {
 import { PAYMENT_OBJECT_NAME_PLURAL } from 'src/constants/payment-object';
 import { type ConsentApi } from 'src/types/consent-api';
 import { type FormDefinition } from 'src/types/form-definition';
+import { type FormField } from 'src/types/form-field';
 import { type FormRecord } from 'src/types/form-record';
 import { type PublicFormMessages } from 'src/types/public-form-messages';
 import { type RecordApi } from 'src/types/record-api';
@@ -22,7 +23,7 @@ import { buildRecordData } from 'src/utils/build-record-data.util';
 import { isDuplicateRefusal } from 'src/utils/is-duplicate-refusal.util';
 import { isEmailRefusal } from 'src/utils/is-email-refusal.util';
 import { isPhoneRefusal } from 'src/utils/is-phone-refusal.util';
-import { keepEmptyFields } from 'src/utils/keep-empty-fields.util';
+import { isEmptyValue, keepEmptyFields } from 'src/utils/keep-empty-fields.util';
 import { sortRecordsByLinks } from 'src/utils/sort-records-by-links.util';
 
 type MatchedRecord = {
@@ -31,6 +32,22 @@ type MatchedRecord = {
   data: Record<string, unknown>;
   // Found by something other than an email address.
   isUnproven: boolean;
+};
+
+// Two people in one form with the same email address, which Twenty takes for one.
+class SharedValueError extends Error {
+  constructor(readonly recordKey: string, readonly type: FormField['type']) {
+    super('Two different records of this form share an email or web address');
+  }
+}
+
+// Whether two records of one form give different answers to the same field.
+const contradicts = (data: Record<string, unknown>, other: Record<string, unknown>): boolean => {
+  const comparable = (value: unknown) => JSON.stringify(value).trim().toLowerCase();
+
+  return Object.entries(data).some(
+    ([name, value]) => !isEmptyValue(value) && !isEmptyValue(other[name]) && comparable(value) !== comparable(other[name]),
+  );
 };
 
 export type SubmissionOptions = {
@@ -143,6 +160,18 @@ export const processSubmission = async (
         const id = await api.findIdByFilter(record.objectNamePlural, filter);
 
         if (id !== null) {
+          const isShared = built.some(
+            (other) =>
+              recordIds.get(other.record.key) === id &&
+              other.record.objectNamePlural === record.objectNamePlural &&
+              contradicts(data, other.data),
+          );
+
+          // Filling only the empty fields would silently drop this person.
+          if (isShared) {
+            throw new SharedValueError(record.key, type);
+          }
+
           const totals = (definition.payment?.totalFields ?? []).filter(({ recordKey }) => recordKey === record.key);
 
           matched.push({
@@ -345,17 +374,30 @@ export const processSubmission = async (
       });
     }
 
-    const refused = isPhoneRefusal(error)
+    const refused = error instanceof SharedValueError
+      ? { type: error.type, message: messages.usedTwice, recordKey: error.recordKey }
+      : isPhoneRefusal(error)
       ? { type: 'PHONES', message: messages.invalidPhone }
       : isEmailRefusal(error)
         ? { type: 'EMAILS', message: messages.invalidEmail }
         : null;
     const fields = built.flatMap(({ record, data }) =>
-      record.fields.filter(({ name, type, hidden }) => type === refused?.type && !hidden && data[name] !== undefined),
+      record.fields.filter(
+        ({ name, type, hidden }) =>
+          type === refused?.type &&
+          (!('recordKey' in refused) || refused.recordKey === record.key) &&
+          !hidden &&
+          data[name] !== undefined,
+      ),
     );
 
     return refused && fields.length > 0
-      ? { ok: false, status: 422, errors: fields.map(({ label }) => refused.message.replace('{label}', label)) }
+      ? {
+          ok: false,
+          status: 422,
+          errors: fields.map(({ label }) => refused.message.replace('{label}', label)),
+          ...(created.length > 0 || updated.length > 0 ? { hasWritten: true as const } : {}),
+        }
       : { ok: false, status: 500, errors: [messages.genericError] };
   }
 

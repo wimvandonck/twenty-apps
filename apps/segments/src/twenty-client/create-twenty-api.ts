@@ -159,6 +159,8 @@ export const createTwentyApi = (
   const deps: SegmentDeps = {
     groupRelated,
     findPersonIds: async (filter) => (await fetchAll<{ id: string }>('people', 'id', filter)).map((p) => p.id),
+    findTrashedPersonIds: async () =>
+      (await fetchAll<{ id: string }>('people', 'id', { deletedAt: { is: 'NOT_NULL' } })).map((p) => p.id),
     findAllPersonIds: async () => (await fetchAll<{ id: string }>('people', 'id')).map((p) => p.id),
     findPersonLinks: async (via) => {
       const people = await fetchAll<Record<string, string | null>>('people', `id ${via}Id`);

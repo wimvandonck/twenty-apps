@@ -21,8 +21,8 @@ const createDeps = (overrides: Partial<SegmentDeps> = {}) => {
       return { values: new Map(Object.entries(donations[request.aggregateField] ?? {})) };
     },
     findPersonIds: async (filter) =>
-      (filter.id as { in: string[] } | undefined)?.in.filter((id) => id !== 'trashed') ??
-      (JSON.stringify(filter).includes('Brussel') ? ['an', 'dries'] : []),
+      JSON.stringify(filter).includes('Brussel') ? ['an', 'dries'] : [],
+    findTrashedPersonIds: async () => ['trashed'],
     findListMemberIds: async () => ['bram'],
     findAllPersonIds: async () => ['an', 'bram', 'charlotte', 'dries'],
     findPersonLinks: async () => new Map([['an', 'acme'], ['bram', 'acme'], ['charlotte', 'globex']]),

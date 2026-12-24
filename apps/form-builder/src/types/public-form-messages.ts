@@ -20,6 +20,7 @@ export type PublicFormMessages = {
   invalidLink: string;
   invalidPhone: string;
   invalidCurrency: string;
+  usedTwice: string;
   genericError: string;
   networkError: string;
   unavailableTitle: string;
