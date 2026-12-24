@@ -31,3 +31,10 @@ All notable changes to this application are documented in this file.
 - A stored form the builder can't read shows a warning and is not overwritten unnoticed
 - Mistakes in an amount name the field, a list box that asks for consent is never ticked beforehand, and a form is created once on a double click
 - The payment page only gets the payer's email address when the visitor typed it as the one that matched
+- Someone Twenty knows already can send a form that always creates a person: the known record is used and only its empty fields are filled. Before, Twenty refused the second record with the same email address and the visitor only saw an error. The same goes for a company with a known web address
+- When Twenty is busy, the page and a submission wait a moment, and then show a message instead of failing without one
+- The box of an email type that was switched off or deleted disappears from the form, and so does a list that requires it. Before, ticking it made every submission fail
+- An email address Twenty would refuse gives a message at that field
+- **Calculate a total** only proposes a payment in a workspace that has payments
+- The builder opens a form from its record page also when there are more than 200 newer ones
+- A payment page that doesn't open in time shows that the submission is saved but not paid

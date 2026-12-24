@@ -22,7 +22,7 @@ import { OptionSelect } from 'src/front-components/components/option-select';
 import { RecordCard } from 'src/front-components/components/record-card';
 import { SettingsSection } from 'src/front-components/components/settings-section';
 import { ShareSection } from 'src/front-components/components/share-section';
-import { fetchForms } from 'src/twenty-client/fetch-forms';
+import { fetchForm, fetchForms } from 'src/twenty-client/fetch-forms';
 import { createRelationRecordLoader } from 'src/twenty-client/create-relation-record-loader';
 import { fetchEmailTypes } from 'src/twenty-client/fetch-email-types';
 import { fetchLists } from 'src/twenty-client/fetch-lists';
@@ -93,13 +93,17 @@ const FormBuilder = () => {
       const [objects, loadedForms, lists, emailTypes] = await Promise.all([
         fetchObjectMetadata(),
         fetchForms(client),
-        fetchLists(client),
-        fetchEmailTypes(client),
+        // The builder also works for someone who may not read these.
+        fetchLists(client).catch(() => null),
+        fetchEmailTypes(client).catch(() => null),
       ]);
       const preferredFormId = requestedFormId ?? localStorage.getItem(LAST_FORM_KEY);
-      const initialForm = loadedForms.find(({ id }) => id === preferredFormId) ?? loadedForms[0];
+      const isListed = loadedForms.some(({ id }) => id === preferredFormId);
+      const olderForm = preferredFormId && !isListed ? await fetchForm(client, preferredFormId) : null;
+      const allForms = olderForm ? [...loadedForms, olderForm] : loadedForms;
+      const initialForm = allForms.find(({ id }) => id === preferredFormId) ?? allForms[0];
 
-      setForms(loadedForms);
+      setForms(allForms);
 
       if (initialForm !== undefined) {
         openForm(initialForm, objects, lists);

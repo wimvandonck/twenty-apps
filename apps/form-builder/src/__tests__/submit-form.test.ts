@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HONEYPOT_FIELD_NAME } from 'src/constants/honeypot-field-name';
 import submitForm from 'src/logic-functions/submit-form';
+import { fetchEmailTypes } from 'src/twenty-client/fetch-email-types';
 import { fetchLists } from 'src/twenty-client/fetch-lists';
 import { fetchPublishedForm } from 'src/twenty-client/fetch-published-form';
 import { processSubmission } from 'src/utils/process-submission.util';
@@ -15,6 +16,7 @@ vi.mock('twenty-sdk/logic-function', async (importOriginal) => ({
   kv: { get: async (key: string) => store.get(key) ?? null, set: async (key: string, value: unknown) => void store.set(key, value) },
 }));
 vi.mock('src/twenty-client/fetch-lists', () => ({ fetchLists: vi.fn(async () => null) }));
+vi.mock('src/twenty-client/fetch-email-types', () => ({ fetchEmailTypes: vi.fn(async () => null) }));
 vi.mock('twenty-client-sdk/rest', () => ({
   RestApiClient: class {},
   RestApiClientError: class extends Error {},
@@ -99,9 +101,31 @@ describe('submit-form', () => {
 
     vi.mocked(fetchPublishedForm).mockResolvedValue({ ...DEFINITION, lists: [NEWSLETTER] });
     vi.mocked(fetchLists).mockResolvedValueOnce([{ id: NEWSLETTER.listId, name: 'Newsletter', requiredEmailTypeId: emailTypeId }]);
+    vi.mocked(fetchEmailTypes).mockResolvedValueOnce([{ id: emailTypeId, name: 'Newsletter', consentText: '' }]);
     await post({});
 
     expect(vi.mocked(processSubmission).mock.calls[0][0].lists).toEqual([{ ...NEWSLETTER, optIn: true, emailTypeId }]);
+  });
+
+  it('answers in the visitor\'s language when Twenty cannot be read, and writes nothing', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    vi.mocked(fetchPublishedForm).mockRejectedValueOnce(new Error('down'));
+    expect(await post({ language: 'nl-NL' })).toMatchObject({ status: 503, body: { ok: false } });
+
+    vi.mocked(fetchPublishedForm).mockResolvedValue({ ...DEFINITION, consents: [NEWSLETTER_CONSENT] });
+    vi.mocked(fetchEmailTypes).mockRejectedValueOnce(new Error('down'));
+    expect((await post({})).status).toBe(503);
+    expect(processSubmission).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it('no longer asks consent for an email type that is gone', async () => {
+    vi.mocked(fetchPublishedForm).mockResolvedValue({ ...DEFINITION, consents: [NEWSLETTER_CONSENT] });
+    vi.mocked(fetchEmailTypes).mockResolvedValueOnce([{ id: 'other', name: 'Other', consentText: '' }]);
+    await post({});
+
+    expect(vi.mocked(processSubmission).mock.calls[0][0].consents).toEqual([]);
   });
 
   it('tells the visitor when the submission is saved but the payment could not start', async () => {

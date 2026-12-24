@@ -3,7 +3,8 @@ import { MAX_TEXT_LENGTH } from 'src/constants/max-text-length';
 import { type FormField } from 'src/types/form-field';
 import { type PublicFormMessages } from 'src/types/public-form-messages';
 
-const EMAIL = /^[^\s@"]+@[^\s@"]+\.[^\s@"]+$/;
+// What Twenty accepts as an email address.
+const EMAIL = /^(?!\.)(?!.*\.\.)[A-Za-z0-9_'+\-.]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // Whole numbers stay exact up to here; an amount is stored in millionths.
 const MAX_NUMBER = Number.MAX_SAFE_INTEGER;
