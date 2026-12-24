@@ -7,6 +7,7 @@ import {
 } from 'src/types/segment-definition';
 import { type SegmentDeps } from 'src/types/segment-deps';
 import { resolveRelativeDate, resolveRelativeDates, startOfDayInBelgium } from 'src/utils/resolve-relative-dates.util';
+import { toNumber } from 'src/utils/to-number.util';
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -16,19 +17,16 @@ export const aggregateFieldName = (measure: Measure): string =>
     ? 'totalCount'
     : measure.aggregate.toLowerCase() + measure.field.split('.').map(capitalize).join('');
 
-// A comma counts as a decimal sign with one or two digits after it; "1,250"
-// could mean two things and is refused.
-const PLAIN_NUMBER = /^-?\d+(\.\d+|,\d{1,2})?$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
 const ONLY_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Amounts are stored in millionths; definitions use whole units. Text is a
 // number when it reads as one ("50") and a date otherwise.
 const toComparable = (measure: Measure, value: number | string, now: Date): number => {
-  const text = typeof value === 'string' ? value.trim() : '';
+  const number = typeof value === 'string' ? toNumber(value) : value;
 
-  if (typeof value === 'string' && !PLAIN_NUMBER.test(text)) {
-    const date = resolveRelativeDate(text, now);
+  if (number === null) {
+    const date = resolveRelativeDate(String(value).trim(), now);
     // Date.parse would read "12,5" as a day in December.
     const time = ISO_DATE.test(date) ? Date.parse(date) : NaN;
 
@@ -38,8 +36,6 @@ const toComparable = (measure: Measure, value: number | string, now: Date): numb
 
     return time;
   }
-
-  const number = Number(typeof value === 'string' ? text.replace(',', '.') : value);
 
   return measure.aggregate !== 'COUNT' && measure.field.endsWith('amountMicros') ? Math.round(number * 1_000_000) : number;
 };

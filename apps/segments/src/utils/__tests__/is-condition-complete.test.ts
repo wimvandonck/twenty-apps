@@ -19,6 +19,7 @@ describe('isConditionComplete', () => {
 
   it('needs a field and, unless testing for empty, a value for own fields', () => {
     expect(isConditionComplete({ type: 'property', filter: {}, field: '', operator: 'IS', value: '' })).toBe(false);
+    expect(isConditionComplete({ type: 'property', filter: {}, field: 'score', operator: 'GTE', value: '12a' })).toBe(false);
     expect(isConditionComplete({ type: 'property', filter: {}, field: 'jobTitle', operator: 'IS_EMPTY', value: '' })).toBe(true);
     expect(isConditionComplete({ type: 'property', filter: { city: { eq: 'Gent' } } })).toBe(true);
   });

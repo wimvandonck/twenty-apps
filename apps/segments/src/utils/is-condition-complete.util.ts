@@ -14,7 +14,7 @@ export const isConditionComplete = (condition: Condition): boolean => {
       );
     case 'property':
       return condition.field !== undefined
-        ? condition.field !== '' && (!needsValue(condition.operator ?? 'IS') || (condition.value ?? '') !== '')
+        ? condition.field !== '' && (!needsValue(condition.operator ?? 'IS') || ((condition.value ?? '') !== '' && Object.keys(condition.filter).length > 0))
         : Object.keys(condition.filter).length > 0;
     case 'list':
       return condition.listId !== '';

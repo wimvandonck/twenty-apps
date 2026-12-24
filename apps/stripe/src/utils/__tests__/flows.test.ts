@@ -74,6 +74,16 @@ describe('startCheckout', () => {
     expect(d.expireCheckoutSession.mock.invocationCallOrder[0]).toBeLessThan(d.createCheckoutSession.mock.invocationCallOrder[0]);
   });
 
+  it('also closes an old checkout after the status was changed by hand, and goes on when it was closed already', async () => {
+    const d = deps({
+      getPayment: vi.fn(async () => ({ ...PAYMENT, status: 'OPEN', providerPaymentId: 'cs_old' })),
+      expireCheckoutSession: vi.fn(async () => Promise.reject(new Error('already expired'))),
+    });
+
+    expect(await startCheckout(d, CONFIG, { paymentId: 'pay-1' })).toMatchObject({ ok: true });
+    expect(d.expireCheckoutSession).toHaveBeenCalledWith('cs_old');
+  });
+
   it('opens no new checkout when the old one cannot be closed or a bank payment is on its way', async () => {
     const stuck = deps({
       getPayment: vi.fn(async () => ({ ...PAYMENT, status: 'PENDING', providerPaymentId: 'cs_old' })),

@@ -131,6 +131,22 @@ describe('createTwentyDeps', () => {
     expect(deletes).toEqual(['https://crm.test/rest/messageListMembers/m1?soft_delete=true']);
   });
 
+  it('accepts that another app removed the membership first, and no other refusal', async () => {
+    const { RestApiClient } = await import('twenty-client-sdk/rest');
+    const refusing = (status: number) =>
+      new RestApiClient({
+        baseUrl: 'https://crm.test',
+        token: 't',
+        fetch: (async (_url: string, init: { method: string }) =>
+          init.method === 'GET'
+            ? new Response(JSON.stringify({ data: { messageListMembers: [{ id: 'm1' }] } }))
+            : new Response(JSON.stringify({ messages: ['Record not found'] }), { status })) as never,
+      });
+
+    await createTwentyDeps(refusing(404)).removeMembership('climate', 'ann');
+    await expect(createTwentyDeps(refusing(403)).removeMembership('climate', 'ann')).rejects.toThrow();
+  });
+
   it('reads the lists again after one got its Brevo list', async () => {
     const get = vi.fn(async () => ({ data: { messageLists: [{ id: 'climate', syncWithBrevo: true, requiredEmailTypeId: 'news' }] } }));
     const deps = createTwentyDeps({ get, patch: vi.fn() } as unknown as RestApiClient);

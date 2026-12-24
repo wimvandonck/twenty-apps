@@ -26,6 +26,7 @@ All notable changes to this application are documented in this file.
 - The nightly sync makes a new Brevo list for one that was deleted in Brevo, and uses an empty list an earlier run left behind
 - The app's folder in Brevo is also found in an account with more than 50 folders
 - The logs hold no names, addresses or consents
+- An unsubscribe no longer fails when the Consents app takes the person off the list at the same moment
 
 ## 0.1.0
 

@@ -181,7 +181,12 @@ export const createTwentyDeps = (
     removeMembership: async (listId, personId) => {
       for (const member of await list('messageListMembers', `listId[eq]:"${listId}",personId[eq]:"${personId}"`)) {
         // Without soft_delete Twenty destroys the record, which the app's role does not allow.
-        await client.delete(`/rest/messageListMembers/${member.id}`, { query: { soft_delete: true } });
+        // The Consents app may have taken the person off the list a moment earlier.
+        await client.delete(`/rest/messageListMembers/${member.id}`, { query: { soft_delete: true } }).catch((error: unknown) => {
+          if (!isNotFoundError(error)) {
+            throw error;
+          }
+        });
       }
     },
   };

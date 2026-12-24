@@ -36,7 +36,11 @@ type MatchedRecord = {
 
 // Two people in one form with the same email address, which Twenty takes for one.
 class SharedValueError extends Error {
-  constructor(readonly recordKey: string, readonly type: FormField['type']) {
+  constructor(
+    readonly recordKey: string,
+    readonly type: FormField['type'],
+    readonly fieldName?: string,
+  ) {
     super('Two different records of this form share an email or web address');
   }
 }
@@ -140,6 +144,16 @@ export const processSubmission = async (
   const createdKeys = new Set<string>();
   const created: Array<{ objectNamePlural: string; id: string }> = [];
   const matched: MatchedRecord[] = [];
+  // Whether the record is also another one of this form with other answers.
+  // Updating it would silently drop one of the two people.
+  const isSharedInForm = (record: FormRecord, data: Record<string, unknown>, id: string): boolean =>
+    built.some(
+      (other) =>
+        other.record.key !== record.key &&
+        recordIds.get(other.record.key) === id &&
+        other.record.objectNamePlural === record.objectNamePlural &&
+        contradicts(data, other.data),
+    );
   // Twenty keeps an email address or a company's domain unique. A record it
   // refuses for that is somebody it knows already, so it becomes a match, of
   // which only the empty fields are filled.
@@ -160,15 +174,7 @@ export const processSubmission = async (
         const id = await api.findIdByFilter(record.objectNamePlural, filter);
 
         if (id !== null) {
-          const isShared = built.some(
-            (other) =>
-              recordIds.get(other.record.key) === id &&
-              other.record.objectNamePlural === record.objectNamePlural &&
-              contradicts(data, other.data),
-          );
-
-          // Filling only the empty fields would silently drop this person.
-          if (isShared) {
+          if (isSharedInForm(record, data, id)) {
             throw new SharedValueError(record.key, type);
           }
 
@@ -206,12 +212,13 @@ export const processSubmission = async (
         filter === null ? null : await api.findIdByFilter(record.objectNamePlural, filter);
 
       if (existingId !== null) {
-        matched.push({
-          record,
-          id: existingId,
-          data,
-          isUnproven: record.fields.some(({ name, type }) => name === record.matchFieldName && type !== 'EMAILS'),
-        });
+        const matchField = record.fields.find(({ name }) => name === record.matchFieldName) as FormField;
+
+        if (isSharedInForm(record, data, existingId)) {
+          throw new SharedValueError(record.key, matchField.type, matchField.name);
+        }
+
+        matched.push({ record, id: existingId, data, isUnproven: matchField.type !== 'EMAILS' });
         recordIds.set(record.key, existingId);
       } else {
         recordIds.set(record.key, await createOrMatch(record, data));
@@ -288,12 +295,23 @@ export const processSubmission = async (
       }
     }
 
+    const joined = new Set<string>();
+
     for (const list of definition.lists) {
       const personId = recordIds.get(list.recordKey);
 
       if (personId === undefined || optIns[list.key] === false || (list.optIn && optIns[list.key] !== true)) {
         continue;
       }
+
+      // The form may hold the same list twice.
+      const membership = `${list.listId}:${personId}`;
+
+      if (joined.has(membership)) {
+        continue;
+      }
+
+      joined.add(membership);
 
       // A person who existed already may be on the list already.
       const existingId = createdKeys.has(list.recordKey)
@@ -375,7 +393,7 @@ export const processSubmission = async (
     }
 
     const refused = error instanceof SharedValueError
-      ? { type: error.type, message: messages.usedTwice, recordKey: error.recordKey }
+      ? { type: error.type, message: messages.usedTwice, recordKey: error.recordKey, fieldName: error.fieldName }
       : isPhoneRefusal(error)
       ? { type: 'PHONES', message: messages.invalidPhone }
       : isEmailRefusal(error)
@@ -385,7 +403,8 @@ export const processSubmission = async (
       record.fields.filter(
         ({ name, type, hidden }) =>
           type === refused?.type &&
-          (!('recordKey' in refused) || refused.recordKey === record.key) &&
+          (!('recordKey' in refused) ||
+            (refused.recordKey === record.key && (refused.fieldName === undefined || refused.fieldName === name))) &&
           !hidden &&
           data[name] !== undefined,
       ),

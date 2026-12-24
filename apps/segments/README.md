@@ -18,7 +18,7 @@ When a dynamic segment is recalculated:
 - people who matched before and no longer do leave it, unless they still match another dynamic segment that fills the same list
 - people who still match but were removed from the list by hand, or unsubscribed, are not put back
 - people added to the list by hand who never matched are left alone
-- on a list that requires an email type in the Consents app, only people who gave that consent join. The others are skipped and join as soon as they give it. Someone who was on the list and withdrew doesn't come back by consenting again; they choose the list again on the preferences page or in a form
+- on a list that requires an email type in the Consents app, only people who gave that consent join. The others are skipped and join as soon as they give it. Someone who was on the list and left it for lack of consent, or withdrew, doesn't come back through the segment by consenting later; they choose the list again on the preferences page or in a form
 
 **Matches**, **Last calculated** and **Last result** show the outcome. **Last result** reads, for example, "2 joined, 1 left, 3 skipped without consent", or explains what went wrong. When someone could not be added or removed it ends with "1 failed"; the next calculation tries again. A large segment can end with "300 follow in the next run": Twenty limits how many changes an app can make per minute, so the rest is added 15 minutes later.
 

@@ -14,10 +14,16 @@ const PAGE_SIZE = 60;
 // Newer records may still be handled by the function that reacts to them.
 const SETTLED_AFTER_MS = 5 * 60_000;
 
-// The records to look at, by the date that moves when there is news.
+// The records to look at, by the date that moves when there is news. The key
+// holds how far the app got.
 const SOURCES = [
-  { name: 'consents', field: 'updatedAt', consentIdOf: (record: StoredRecord) => record.id },
-  { name: 'consentChanges', field: 'createdAt', consentIdOf: (record: StoredRecord) => String(record.consentId ?? '') },
+  { name: 'consents', key: 'catch-up:consents', field: 'updatedAt', consentIdOf: (record: StoredRecord) => record.id },
+  {
+    name: 'consentChanges',
+    key: 'catch-up:consentChanges:updatedAt',
+    field: 'updatedAt',
+    consentIdOf: (record: StoredRecord) => String(record.consentId ?? ''),
+  },
 ] as const;
 
 type Options = { stopAt: number; clock?: () => number };
@@ -70,8 +76,7 @@ export const catchUpConsents = async (
   const until = new Date(now - SETTLED_AFTER_MS).toISOString();
   let corrected = 0;
 
-  for (const { name, field, consentIdOf } of SOURCES) {
-    const key = `catch-up:${name}`;
+  for (const { name, key, field, consentIdOf } of SOURCES) {
     let after = await memo.get<string>(key);
 
     while (clock() < stopAt) {

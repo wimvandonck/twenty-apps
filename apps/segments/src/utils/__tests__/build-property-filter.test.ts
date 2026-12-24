@@ -25,6 +25,8 @@ describe('buildPropertyFilter', () => {
   it('takes a percent sign or underscore as itself, and a decimal comma as a number', () => {
     expect(buildPropertyFilter('note', 'TEXT', 'CONTAINS', '50%_\\')).toEqual({ note: { ilike: '%50\\%\\_\\\\%' } });
     expect(buildPropertyFilter('score', 'NUMBER', 'LTE', '7,5')).toEqual({ score: { lte: 7.5 } });
+    expect(buildPropertyFilter('score', 'NUMBER', 'GTE', '1,250')).toEqual({});
+    expect(buildPropertyFilter('score', 'NUMBER', 'IS_NOT', '12a')).toEqual({});
   });
 
   it('includes the day itself in "on or before", also in a field with a time', () => {

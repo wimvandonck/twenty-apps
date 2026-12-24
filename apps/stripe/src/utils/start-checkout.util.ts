@@ -43,13 +43,16 @@ export const startCheckout = async (
     return { ok: false, error: 'This payment is already being processed' };
   }
 
-  // Pending with a session: a checkout is still open. Close it first, so the
-  // payer cannot pay both; Stripe refuses once it was paid.
-  if (payment.status === 'PENDING' && payment.providerPaymentId?.startsWith('cs_')) {
+  // A session may still be open, also after someone changed the status by hand.
+  // Close it first, so the payer cannot pay both. Stripe refuses once it was
+  // paid, and also when it is closed already, as after a failed payment.
+  if (payment.providerPaymentId?.startsWith('cs_')) {
     try {
       await deps.expireCheckoutSession(payment.providerPaymentId);
     } catch {
-      return { ok: false, error: 'This payment is already being processed' };
+      if (payment.status === 'PENDING') {
+        return { ok: false, error: 'This payment is already being processed' };
+      }
     }
   }
 
