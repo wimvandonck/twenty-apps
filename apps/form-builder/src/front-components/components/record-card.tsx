@@ -10,6 +10,7 @@ import { MATCH_FIELD_TYPES } from 'src/constants/match-field-types';
 import { FieldRow } from 'src/front-components/components/field-row';
 import { OptionSelect } from 'src/front-components/components/option-select';
 import { type FormField } from 'src/types/form-field';
+import { type FormFieldOption } from 'src/types/form-field-option';
 import { type FormRecord } from 'src/types/form-record';
 import { type ObjectMetadata } from 'src/types/object-metadata';
 import { type RelationRecordLoader } from 'src/types/relation-record-loader';
@@ -30,6 +31,8 @@ type RecordCardProps = {
   isFirst: boolean;
   isLast: boolean;
   onChange: (record: FormRecord) => void;
+  // The records of a relation field, which arrive after the field was added.
+  onRelationOptionsLoaded: (fieldName: string, options: FormFieldOption[]) => void;
   onMove: (offset: -1 | 1) => void;
   onRemove: () => void;
 };
@@ -46,6 +49,7 @@ export const RecordCard = ({
   isFirst,
   isLast,
   onChange,
+  onRelationOptionsLoaded,
   onMove,
   onRemove,
 }: RecordCardProps) => {
@@ -188,12 +192,7 @@ export const RecordCard = ({
                           .map((choice) => ({ value: choice.id, label: recordLabel(choice) }))
                           .sort((a, b) => a.label.localeCompare(b.label)),
                       )
-                      .then((options) =>
-                        onChange({
-                          ...record,
-                          fields: [...record.fields, { ...added, options }],
-                        }),
-                      )
+                      .then((options) => onRelationOptionsLoaded(added.name, options))
                       .catch(() => undefined);
                   }
                 }

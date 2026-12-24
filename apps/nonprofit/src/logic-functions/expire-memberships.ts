@@ -2,17 +2,16 @@ import { defineLogicFunction } from 'twenty-sdk/define';
 
 import { restRecords } from 'src/twenty-client/rest-records';
 import { today } from 'src/utils/today.util';
+import { updateInChunks } from 'src/utils/update-in-chunks.util';
 
 // Every night, active memberships whose end date has passed expire.
 const handler = async () => {
   const records = restRecords();
   const expired = await records.list('memberships', `and(status[eq]:ACTIVE,endsOn[lt]:"${today()}")`);
 
-  for (const membership of expired) {
-    await records.update('memberships', membership.id, { status: 'EXPIRED' });
-  }
+  const result = await updateInChunks(expired, (membership) => records.update('memberships', membership.id, { status: 'EXPIRED' }));
 
-  return { expired: expired.length };
+  return { expired: result.updated, failed: result.failed };
 };
 
 export default defineLogicFunction({

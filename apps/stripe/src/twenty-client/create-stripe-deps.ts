@@ -1,17 +1,29 @@
-import { RestApiClient } from 'twenty-client-sdk/rest';
+import { RestApiClient, RestApiClientError } from 'twenty-client-sdk/rest';
 
 import { fetchPaymentMethodType } from 'src/stripe-client/fetch-payment-method-type';
 import { stripeRequest } from 'src/stripe-client/stripe-request';
 import { type StripeConfig } from 'src/types/stripe-config';
 import { type PaymentRecord, type StripeDeps } from 'src/types/stripe-deps';
+import { isUuid } from 'src/utils/is-uuid.util';
 
 type OneResponse = { data: Record<string, (Record<string, unknown> & { id: string }) | null> };
 
+// Null only for a record that does not exist. Any other failure is thrown, so
+// an outage of Twenty is never taken for a missing payment.
 const getOne = async (client: RestApiClient, namePlural: string, id: string) => {
+  if (!isUuid(id)) {
+    return null;
+  }
+
   try {
     return Object.values((await client.get<OneResponse>(`/rest/${namePlural}/${id}`)).data)[0] ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof RestApiClientError &&
+        (error.status === 404 || (error.status === 400 && /not found/i.test(JSON.stringify(error.body ?? ''))))) {
+      return null;
+    }
+
+    throw error;
   }
 };
 

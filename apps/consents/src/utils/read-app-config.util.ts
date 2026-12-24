@@ -1,3 +1,4 @@
+import { MIN_SIGNING_SECRET_LENGTH } from 'src/constants/min-signing-secret-length';
 import { type AppConfig } from 'src/types/app-config';
 
 const value = (raw: string | undefined) => (raw && raw.trim() !== '' ? raw.trim() : null);
@@ -8,6 +9,11 @@ export const readAppConfig = (env: Record<string, string | undefined> = process.
 
   if (!signingSecret) {
     throw new Error('The CONSENT_SIGNING_SECRET setting of the Consents app is empty');
+  }
+
+  // A short secret keeps working, so links already mailed stay valid.
+  if (signingSecret.length < MIN_SIGNING_SECRET_LENGTH) {
+    console.warn(`CONSENT_SIGNING_SECRET is shorter than ${MIN_SIGNING_SECRET_LENGTH} characters; set a longer one`);
   }
 
   return {

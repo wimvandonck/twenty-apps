@@ -11,6 +11,7 @@ import { renderConfirmedHtml } from 'src/utils/render-confirmed-html.util';
 import { renderInvalidLinkHtml } from 'src/utils/render-invalid-link-html.util';
 import { parsePostedForm } from 'src/utils/parse-posted-form.util';
 import { requestContextFrom } from 'src/utils/request-context-from.util';
+import { respondOrTemporaryError } from 'src/utils/respond-or-temporary-error.util';
 
 // The button on the confirmation page.
 const handler = async (event: RoutePayload) => {
@@ -20,26 +21,29 @@ const handler = async (event: RoutePayload) => {
   if (!config) {
     return htmlResponse(503, renderInvalidLinkHtml(messages, locale));
   }
-  const result = await confirmSubmission(
-    createRecordStore(),
-    config,
-    parsePostedForm(event).token,
-    requestContextFrom(event.headers),
-  );
 
-  if (!result.ok) {
-    return htmlResponse(400, renderInvalidLinkHtml(messages, locale));
-  }
+  return respondOrTemporaryError(messages, locale, async () => {
+    const result = await confirmSubmission(
+      createRecordStore(),
+      config,
+      parsePostedForm(event).token,
+      requestContextFrom(event.headers),
+    );
 
-  return htmlResponse(
-    200,
-    renderConfirmedHtml(
-      messages,
-      locale,
-      result.emailTypeNames,
-      buildPreferencesUrl(config.publicBaseUrl, result.personId, config.signingSecret),
-    ),
-  );
+    if (!result.ok) {
+      return htmlResponse(400, renderInvalidLinkHtml(messages, locale));
+    }
+
+    return htmlResponse(
+      200,
+      renderConfirmedHtml(
+        messages,
+        locale,
+        result.emailTypeNames,
+        buildPreferencesUrl(config.publicBaseUrl, result.personId, config.signingSecret),
+      ),
+    );
+  });
 };
 
 export default defineLogicFunction({

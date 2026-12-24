@@ -24,7 +24,7 @@ export default defineApplication({
     BREVO_WEBHOOK_TOKEN: {
       universalIdentifier: BREVO_WEBHOOK_TOKEN_VARIABLE_UNIVERSAL_IDENTIFIER,
       label: 'Webhook token',
-      description: 'A long random string. Put it in the address of the unsubscribe webhook you add in Brevo.',
+      description: 'A random string of at least 24 characters. Put it in the address of the unsubscribe webhook you add in Brevo.',
       isSecret: true,
       isRequired: true,
     },

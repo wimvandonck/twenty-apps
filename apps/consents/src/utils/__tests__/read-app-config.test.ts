@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { readAppConfig } from 'src/utils/read-app-config.util';
 
+// The signing secret must be at least 32 characters.
+const SECRET = '0123456789abcdef0123456789abcdef';
+
 describe('readAppConfig', () => {
   it('uses the public functions address for links', () => {
     expect(
       readAppConfig({
-        CONSENT_SIGNING_SECRET: 's',
+        CONSENT_SIGNING_SECRET: SECRET,
         TWENTY_API_URL: 'https://api.twenty.com',
         TWENTY_FUNCTIONS_URL: 'https://acme.withtwenty.com/',
       }).publicBaseUrl,
@@ -14,7 +17,7 @@ describe('readAppConfig', () => {
   });
 
   it('falls back to the API address', () => {
-    expect(readAppConfig({ CONSENT_SIGNING_SECRET: 's', TWENTY_API_URL: 'https://crm.example.org' }).publicBaseUrl).toBe(
+    expect(readAppConfig({ CONSENT_SIGNING_SECRET: SECRET, TWENTY_API_URL: 'https://crm.example.org' }).publicBaseUrl).toBe(
       'https://crm.example.org',
     );
   });
@@ -24,10 +27,10 @@ describe('readAppConfig', () => {
   });
 
   it('falls back to the sender name for the organization', () => {
-    expect(readAppConfig({ CONSENT_SIGNING_SECRET: 's', SENDER_NAME: 'Vzw Groen' }).organizationName).toBe('Vzw Groen');
+    expect(readAppConfig({ CONSENT_SIGNING_SECRET: SECRET, SENDER_NAME: 'Vzw Groen' }).organizationName).toBe('Vzw Groen');
   });
 
   it('treats an empty Brevo key as none', () => {
-    expect(readAppConfig({ CONSENT_SIGNING_SECRET: 's', BREVO_API_KEY: ' ' }).brevoApiKey).toBeNull();
+    expect(readAppConfig({ CONSENT_SIGNING_SECRET: SECRET, BREVO_API_KEY: ' ' }).brevoApiKey).toBeNull();
   });
 });

@@ -43,6 +43,22 @@ describe('startCheckout', () => {
     expect((d.createCheckoutSession.mock.calls[0][0] as URLSearchParams).get('cancel_url')).toBe('https://site.test/no');
   });
 
+  it('asks Stripe only for a language its checkout has, and keeps the visitor\'s language for the return page', async () => {
+    const localeFor = async (locale: string) => {
+      const d = deps();
+
+      await startCheckout(d, CONFIG, { paymentId: 'pay-1', locale });
+
+      return d.createCheckoutSession.mock.calls[0][0] as URLSearchParams;
+    };
+
+    expect((await localeFor('pt-BR')).get('locale')).toBe('pt-BR');
+    expect((await localeFor('nl-BE')).get('locale')).toBe('nl');
+    expect((await localeFor('no')).get('locale')).toBe('nb');
+    expect((await localeFor('uk')).get('locale')).toBe('auto');
+    expect((await localeFor('uk')).get('success_url')).toBe('https://acme.withtwenty.com/s/stripe/return?result=success&lang=uk');
+  });
+
   it('refuses a paid, unknown or empty payment and works only with a key', async () => {
     expect(await startCheckout(deps({ getPayment: vi.fn(async () => ({ ...PAYMENT, status: 'PAID' })) }), CONFIG, { paymentId: 'pay-1' })).toMatchObject({ ok: false });
     expect(await startCheckout(deps({ getPayment: vi.fn(async () => null) }), CONFIG, { paymentId: 'x' })).toMatchObject({ ok: false });
@@ -76,7 +92,7 @@ describe('handleStripeWebhook', () => {
   const event = JSON.stringify({
     type: 'checkout.session.completed',
     created: NOW,
-    data: { object: { id: 'cs_1', payment_status: 'paid', payment_intent: 'pi_1', metadata: { paymentId: 'pay-1' } } },
+    data: { object: { id: 'cs_1', payment_status: 'paid', payment_intent: 'pi_1', amount_total: 21_000, currency: 'eur', metadata: { paymentId: 'pay-1' } } },
   });
   const signature = (payload: string) => `t=${NOW},v1=${createHmac('sha256', 'whsec').update(`${NOW}.${payload}`).digest('hex')}`;
 
@@ -132,6 +148,69 @@ describe('handleStripeWebhook', () => {
     const empty = JSON.stringify({ type: 'checkout.session.completed', created: NOW, data: {} });
 
     expect(await handleStripeWebhook(deps(), CONFIG, empty, signature(empty), NOW)).toEqual({ status: 200, handled: false });
+  });
+
+  it('fails when the payment cannot be read, so Stripe sends the event again', async () => {
+    const down = deps({ getPayment: vi.fn(async () => Promise.reject(new Error('Twenty answered 500'))) });
+
+    await expect(handleStripeWebhook(down, CONFIG, event, signature(event), NOW)).rejects.toThrow('Twenty answered 500');
+    expect(down.updatePayment).not.toHaveBeenCalled();
+  });
+
+  describe('when the amount Stripe received is not the amount of the payment', () => {
+    const withSession = (overrides: Record<string, unknown>, type = 'checkout.session.completed') => {
+      const parsed = JSON.parse(event);
+
+      return JSON.stringify({ ...parsed, type, data: { object: { ...parsed.data.object, ...overrides } } });
+    };
+
+    it('does not mark the payment paid, reports it and lets Stripe stop retrying', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      for (const body of [
+        withSession({ amount_total: 100 }),
+        withSession({ currency: 'usd' }),
+        withSession({ amount_total: null }),
+        withSession({ amount_total: 100 }, 'checkout.session.async_payment_succeeded'),
+      ]) {
+        const d = deps();
+
+        expect(await handleStripeWebhook(d, CONFIG, body, signature(body), NOW)).toEqual({ status: 200, handled: false });
+        expect(d.updatePayment).not.toHaveBeenCalled();
+      }
+
+      expect(error).toHaveBeenCalledTimes(4);
+      expect(JSON.stringify(error.mock.calls)).not.toContain('whsec');
+      expect(JSON.stringify(error.mock.calls)).not.toContain('sk_test');
+      error.mockRestore();
+    });
+
+    it('does not mark it paid when the payment itself has no amount', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const d = deps({ getPayment: vi.fn(async () => ({ ...PAYMENT, amountMicros: null })) });
+
+      expect(await handleStripeWebhook(d, CONFIG, event, signature(event), NOW)).toEqual({ status: 200, handled: false });
+      expect(d.updatePayment).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    it('compares the original amount when Stripe let the payer pay in another currency', async () => {
+      const converted = withSession({
+        amount_total: 24_500,
+        currency: 'usd',
+        currency_conversion: { amount_total: 21_000, amount_subtotal: 21_000, source_currency: 'eur', fx_rate: '1.17' },
+      });
+      const d = deps();
+
+      expect(await handleStripeWebhook(d, CONFIG, converted, signature(converted), NOW)).toEqual({ status: 200, handled: true });
+    });
+
+    it('still records a failure or expiry, whose amount does not matter', async () => {
+      const expired = withSession({ amount_total: 100 }, 'checkout.session.expired');
+      const d = deps();
+
+      expect(await handleStripeWebhook(d, CONFIG, expired, signature(expired), NOW)).toEqual({ status: 200, handled: true });
+    });
   });
 
   it('ignores events for no known payment', async () => {

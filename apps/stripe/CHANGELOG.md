@@ -2,6 +2,14 @@
 
 All notable changes to this application are documented in this file.
 
+## Unreleased
+
+- The webhook answers 500 when Twenty can't be reached, so Stripe sends the event again instead of leaving a paid payment pending
+- A payment only becomes paid when Stripe received exactly its amount and currency
+- `POST /s/stripe/checkout` refuses a `paymentId` that is not a UUID and return addresses that are not `https://`
+- Checkouts open for every locale: languages Stripe Checkout doesn't have fall back to the visitor's browser language, and `pt-BR`, `zh-TW` and the like are kept
+- Amounts in three-decimal currencies (BHD, JOD, KWD, OMR, TND) are no longer ten times too small
+
 ## 0.1.0
 
 - `POST /s/stripe/checkout` opens a Stripe Checkout for an open payment of the Nonprofit app

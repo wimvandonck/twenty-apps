@@ -2,6 +2,7 @@ import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineLogicFunction } from 'twenty-sdk/define';
 import { Response, type RoutePayload } from 'twenty-sdk/logic-function';
 
+import { HONEYPOT_FIELD_NAME } from 'src/constants/honeypot-field-name';
 import { createCheckoutApi } from 'src/twenty-client/create-checkout-api';
 import { createConsentApi } from 'src/twenty-client/create-consent-api';
 import { createRecordApi } from 'src/twenty-client/create-record-api';
@@ -15,6 +16,7 @@ import { loadPickerChoices } from 'src/utils/load-picker-choices.util';
 import { loadRelationOptions } from 'src/utils/load-relation-options.util';
 import { processSubmission } from 'src/utils/process-submission.util';
 import { startOnlinePayment } from 'src/utils/start-online-payment.util';
+import { toPublicFormLocale } from 'src/utils/to-public-form-locale.util';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -29,13 +31,18 @@ const handler = async (event: RoutePayload) => {
     lists?: unknown;
     consents?: unknown;
     picks?: unknown;
-    website?: unknown;
     language?: unknown;
-  };
-  const { messages } = getPublicFormMessages(
-    typeof body.language === 'string' ? body.language : undefined,
-    event.headers?.['accept-language'],
-  );
+  } & Record<string, unknown>;
+  const trap = body[HONEYPOT_FIELD_NAME];
+
+  // Bots fill the hidden input; pretend it worked, read and write nothing.
+  if (typeof trap === 'string' && trap !== '') {
+    return json(200, { ok: true });
+  }
+
+  // Kept with a consent and passed to the checkout, so only a language the form exists in.
+  const language = toPublicFormLocale(body.language);
+  const { messages } = getPublicFormMessages(language, event.headers?.['accept-language']);
   const published = await fetchPublishedForm(client, event.pathParameters?.formId);
   // A relation is checked against the records that exist now.
   const definition =
@@ -43,11 +50,6 @@ const handler = async (event: RoutePayload) => {
 
   if (definition === null) {
     return json(404, { ok: false, errors: [messages.unavailableText] });
-  }
-
-  // Bots fill the hidden "website" input; pretend it worked and write nothing.
-  if (typeof body.website === 'string' && body.website !== '') {
-    return json(200, { ok: true });
   }
 
   const values = (
@@ -67,7 +69,7 @@ const handler = async (event: RoutePayload) => {
     pickerChoices: await loadPickerChoices(definition, createRelationRecordLoader(client)),
     picks: (typeof body.picks === 'object' && body.picks !== null ? body.picks : {}) as Record<string, Record<string, unknown>>,
     consents,
-    language: typeof body.language === 'string' ? body.language : undefined,
+    language,
     visitor: { ...(ipAddress ? { ipAddress } : {}), ...(userAgent ? { userAgent } : {}) },
   });
 
@@ -75,12 +77,7 @@ const handler = async (event: RoutePayload) => {
     return json(result.status, { ok: false, errors: result.errors });
   }
 
-  const redirectUrl = await startOnlinePayment(
-    createCheckoutApi(client),
-    definition.payment,
-    result,
-    typeof body.language === 'string' ? body.language : undefined,
-  );
+  const redirectUrl = await startOnlinePayment(createCheckoutApi(client), definition.payment, result, language);
 
   return json(200, redirectUrl ? { ok: true, redirectUrl } : { ok: true });
 };

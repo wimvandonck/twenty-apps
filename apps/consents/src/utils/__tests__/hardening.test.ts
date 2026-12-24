@@ -13,7 +13,9 @@ describe('public page headers', () => {
     const headers = (htmlResponse(200, '<p>x</p>') as unknown as { headers: Record<string, string> }).headers;
 
     expect(headers['referrer-policy']).toBe('no-referrer');
-    expect(headers['content-security-policy']).toBe("frame-ancestors 'none'");
+    expect(headers['content-security-policy']).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    );
     expect(headers['x-content-type-options']).toBe('nosniff');
   });
 });
@@ -51,6 +53,6 @@ describe('findMissingTargets', () => {
 describe('readAppConfigOrNull', () => {
   it('gives null instead of throwing when the signing secret is missing', () => {
     expect(readAppConfigOrNull({ TWENTY_API_URL: 'https://x' })).toBeNull();
-    expect(readAppConfigOrNull({ CONSENT_SIGNING_SECRET: 's' })?.signingSecret).toBe('s');
+    expect(readAppConfigOrNull({ CONSENT_SIGNING_SECRET: 's'.repeat(32) })?.signingSecret).toBe('s'.repeat(32));
   });
 });

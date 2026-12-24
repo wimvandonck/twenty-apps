@@ -116,7 +116,7 @@ describe('toFieldValue', () => {
   it('reports empty and invalid values', () => {
     expect(convert('TEXT', '  ').status).toBe('EMPTY');
     expect(convert('TEXT', { nested: true }).status).toBe('EMPTY');
-    expect(convert('BOOLEAN', false).status).toBe('EMPTY');
+    expect(convert('BOOLEAN', undefined).status).toBe('EMPTY');
     expect(convert('FULL_NAME', {}).status).toBe('EMPTY');
     expect(convert('NUMBER', 'abc').status).toBe('INVALID');
     expect(convert('EMAILS', 'nope').status).toBe('INVALID');

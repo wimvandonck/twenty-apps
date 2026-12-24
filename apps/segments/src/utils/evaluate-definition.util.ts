@@ -16,11 +16,15 @@ export const aggregateFieldName = (measure: Measure): string =>
     ? 'totalCount'
     : measure.aggregate.toLowerCase() + measure.field.split('.').map(capitalize).join('');
 
-// Amounts are stored in millionths; definitions use whole units.
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
+
+// Amounts are stored in millionths; definitions use whole units. Text is a
+// number when it reads as one ("50") and a date otherwise.
 const toComparable = (measure: Measure, value: number | string, now: Date): number => {
-  if (typeof value === 'string') {
-    const resolved = resolveRelativeDate(value, now);
-    const time = Date.parse(resolved);
+  const text = typeof value === 'string' ? value.trim() : '';
+
+  if (typeof value === 'string' && !PLAIN_NUMBER.test(text)) {
+    const time = Date.parse(resolveRelativeDate(text, now));
 
     if (Number.isNaN(time)) {
       throw new Error(`"${value}" is not a number or a date`);
@@ -29,7 +33,9 @@ const toComparable = (measure: Measure, value: number | string, now: Date): numb
     return time;
   }
 
-  return measure.aggregate !== 'COUNT' && measure.field.endsWith('amountMicros') ? value * 1_000_000 : value;
+  const number = Number(typeof value === 'string' ? text : value);
+
+  return measure.aggregate !== 'COUNT' && measure.field.endsWith('amountMicros') ? number * 1_000_000 : number;
 };
 
 const compare = (actual: number, operator: Operator, expected: number): boolean => {

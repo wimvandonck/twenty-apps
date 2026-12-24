@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCheckoutParams } from 'src/utils/build-checkout-params.util';
 import { paymentPatchForEvent } from 'src/utils/payment-patch-for-event.util';
 import { toMinorUnits } from 'src/utils/to-minor-units.util';
+import { toStripeLocale } from 'src/utils/to-stripe-locale.util';
 import { verifyStripeSignature } from 'src/utils/verify-stripe-signature.util';
 
 const SECRET = 'whsec_test';
@@ -31,6 +32,37 @@ describe('toMinorUnits', () => {
   it('converts micros to cents, and to whole units for zero-decimal currencies', () => {
     expect(toMinorUnits(15_500_000, 'EUR')).toBe(1550);
     expect(toMinorUnits(1_000_000, 'JPY')).toBe(1);
+  });
+
+  it('converts three-decimal currencies to thousandths, rounded to ten as Stripe requires', () => {
+    expect(toMinorUnits(15_500_000, 'KWD')).toBe(15500);
+    expect(toMinorUnits(5_124_000, 'bhd')).toBe(5120);
+    expect(toMinorUnits(5_125_000, 'TND')).toBe(5130);
+  });
+});
+
+describe('toStripeLocale', () => {
+  it('keeps the languages and regions Stripe Checkout knows', () => {
+    expect(toStripeLocale('nl')).toBe('nl');
+    expect(toStripeLocale('pt-BR')).toBe('pt-BR');
+    expect(toStripeLocale('zh-tw')).toBe('zh-TW');
+    expect(toStripeLocale('es_419')).toBe('es-419');
+    expect(toStripeLocale('en-GB')).toBe('en-GB');
+  });
+
+  it('falls back to the language when Stripe does not know the region', () => {
+    expect(toStripeLocale('nl-BE')).toBe('nl');
+    expect(toStripeLocale('fr-BE')).toBe('fr');
+    expect(toStripeLocale('pt-PT')).toBe('pt');
+  });
+
+  it('sends Norwegian as Bokmål and lets Stripe choose for languages it does not have', () => {
+    expect(toStripeLocale('no')).toBe('nb');
+    expect(toStripeLocale('no-NO')).toBe('nb');
+
+    for (const locale of ['af', 'ar', 'ca', 'fa', 'he-IL', 'hy', 'sr-Cyrl', 'uk', 'uz', 'xx', '']) {
+      expect(toStripeLocale(locale)).toBe('auto');
+    }
   });
 });
 

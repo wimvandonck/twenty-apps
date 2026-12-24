@@ -1,4 +1,4 @@
-import { RestApiClient } from 'twenty-client-sdk/rest';
+import { RestApiClient, RestApiClientError } from 'twenty-client-sdk/rest';
 
 import { type RecordStore, type StoredRecord } from 'src/types/record-store';
 import { buildRestFilter } from 'src/utils/build-rest-filter.util';
@@ -44,8 +44,15 @@ export const createRecordStore = (client: RestApiClient = new RestApiClient()): 
       const response = await client.get<OneResponse>(`/rest/${name}/${id}`);
 
       return first(response.data) ?? null;
-    } catch {
-      return null;
+    } catch (error) {
+      // Only a 404 means the record is gone. A rate limit or a server error
+      // must not pass for that: the caller would drop work or refuse a valid link.
+      if (error instanceof RestApiClientError &&
+        (error.status === 404 || (error.status === 400 && /not found/i.test(JSON.stringify(error.body ?? ''))))) {
+        return null;
+      }
+
+      throw error;
     }
   },
   create: async (name, data) => {

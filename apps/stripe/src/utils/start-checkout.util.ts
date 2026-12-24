@@ -1,6 +1,7 @@
 import { type StripeConfig } from 'src/types/stripe-config';
 import { type StripeDeps } from 'src/types/stripe-deps';
 import { buildCheckoutParams } from 'src/utils/build-checkout-params.util';
+import { toStripeLocale } from 'src/utils/to-stripe-locale.util';
 
 export type StartCheckoutInput = { paymentId: string; successUrl?: string; cancelUrl?: string; locale?: string };
 
@@ -55,7 +56,7 @@ export const startCheckout = async (
       cancelUrl: input.cancelUrl ?? `${config.publicBaseUrl}/s/stripe/return?result=cancel${lang}`,
       ...(payment.payerEmail ? { customerEmail: payment.payerEmail } : {}),
       paymentMethods: config.paymentMethods,
-      ...(input.locale ? { locale: input.locale.split('-')[0] } : {}),
+      ...(input.locale ? { locale: toStripeLocale(input.locale) } : {}),
     }),
   );
 

@@ -19,17 +19,25 @@ const rawBodyOf = (event: RoutePayload): string => {
   return JSON.stringify(event.body ?? {});
 };
 
-// Stripe calls this when a checkout is paid, fails or expires.
+// Stripe calls this when a checkout is paid, fails or expires. Stripe sends
+// the event again later when the answer is not 2xx.
 const handler = async (event: RoutePayload) => {
   const config = readStripeConfig();
-  const result = await handleStripeWebhook(
-    createStripeDeps(config),
-    config,
-    rawBodyOf(event),
-    event.headers?.['stripe-signature'] ?? '',
-  );
 
-  return jsonResponse(result.status, { received: result.status === 200, handled: result.handled });
+  try {
+    const result = await handleStripeWebhook(
+      createStripeDeps(config),
+      config,
+      rawBodyOf(event),
+      event.headers?.['stripe-signature'] ?? '',
+    );
+
+    return jsonResponse(result.status, { received: result.status === 200, handled: result.handled });
+  } catch (error) {
+    console.error('Stripe webhook failed', error);
+
+    return jsonResponse(500, { received: false, handled: false });
+  }
 };
 
 export default defineLogicFunction({

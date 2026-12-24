@@ -43,6 +43,8 @@ export const enforceRequiredFields = (
       label: selected.label,
       required,
       ...(selected.defaultValue !== undefined ? { defaultValue: selected.defaultValue } : {}),
+      // A relation's choices are records loaded in the builder, not metadata.
+      ...(metadata.type === 'RELATION' && selected.options ? { options: selected.options } : {}),
     };
 
     // A required field can only be hidden when a default fills it.

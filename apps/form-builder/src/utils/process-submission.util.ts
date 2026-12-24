@@ -14,6 +14,7 @@ import { type PickerChoice } from 'src/types/picker-choice';
 import { buildConsentChanges } from 'src/utils/build-consent-changes.util';
 import { buildPickerLines, MAX_LINES_PER_SUBMISSION } from 'src/utils/build-picker-lines.util';
 import { computeTotal } from 'src/utils/compute-total.util';
+import { describeError } from 'src/utils/describe-error.util';
 import { buildMatchFilter } from 'src/utils/build-match-filter.util';
 import { buildRecordData } from 'src/utils/build-record-data.util';
 import { sortRecordsByLinks } from 'src/utils/sort-records-by-links.util';
@@ -34,7 +35,8 @@ export type SubmissionOptions = {
 // Validates a whole submission first, then writes the records in link order,
 // the junction records that connect them, the list memberships and the
 // consents. If a write fails, the records this submission created are
-// removed again.
+// removed again. A record matched to an existing one cannot be put back, so
+// it is only updated once everything else is written.
 export const processSubmission = async (
   definition: FormDefinition,
   values: SubmissionValues,
@@ -54,7 +56,8 @@ export const processSubmission = async (
     record,
     ...buildRecordData(record, values[record.key] ?? {}, messages),
   }));
-  const currencyCode = definition.payment?.currencyCode ?? 'EUR';
+  // Without payment settings the form has no currency of its own.
+  const currencyCode = definition.payment?.currencyCode ?? null;
   const pickerLines = definition.pickers.map((picker) => ({
     picker,
     ...buildPickerLines(
@@ -103,6 +106,7 @@ export const processSubmission = async (
   let paymentId: string | undefined;
   const createdKeys = new Set<string>();
   const created: Array<{ objectNamePlural: string; id: string }> = [];
+  const matched: Array<{ objectNamePlural: string; id: string; data: Record<string, unknown> }> = [];
 
   try {
     for (const { record, data } of built) {
@@ -119,7 +123,7 @@ export const processSubmission = async (
         filter === null ? null : await api.findIdByFilter(record.objectNamePlural, filter);
 
       if (existingId !== null) {
-        await api.update(record.objectNamePlural, existingId, data);
+        matched.push({ objectNamePlural: record.objectNamePlural, id: existingId, data });
         recordIds.set(record.key, existingId);
       } else {
         const id = await api.create(record.objectNamePlural, data);
@@ -232,6 +236,10 @@ export const processSubmission = async (
       }
     }
 
+    for (const { objectNamePlural, id, data } of matched) {
+      await api.update(objectNamePlural, id, data);
+    }
+
     if (options.consentApi) {
       for (const [recordKey, changes] of buildConsentChanges(definition, consents, optIns, options.language)) {
         const personId = recordIds.get(recordKey);
@@ -242,7 +250,7 @@ export const processSubmission = async (
       }
     }
   } catch (error) {
-    console.error('Form submission failed', error);
+    console.error(`Form submission failed: ${describeError(error)}`);
 
     for (const { objectNamePlural, id } of created.reverse()) {
       await api.remove(objectNamePlural, id).catch(() => undefined);

@@ -9,8 +9,8 @@ export const buildEmbedSnippet = (formUrl: string, title: string): string => {
 <script>
 window.addEventListener('message', function (event) {
   if (event.origin !== ${JSON.stringify(origin)} || !event.data || event.data.type !== 'twenty-form-height') return;
-  document.querySelectorAll('iframe[src=${JSON.stringify(formUrl)}]').forEach(function (frame) {
-    frame.height = event.data.height;
+  document.querySelectorAll('iframe').forEach(function (frame) {
+    if (frame.contentWindow === event.source) frame.height = event.data.height;
   });
 });
 </script>`;

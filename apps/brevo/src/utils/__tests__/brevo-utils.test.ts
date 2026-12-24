@@ -4,8 +4,9 @@ import { buildContactUpsert } from 'src/utils/build-contact-upsert.util';
 import { chunk } from 'src/utils/chunk.util';
 import { consentAttributeName } from 'src/utils/consent-attribute-name.util';
 import { isValidWebhookToken } from 'src/utils/is-valid-webhook-token.util';
-import { parseUnsubscribe } from 'src/utils/parse-unsubscribe.util';
+import { parseUnsubscribe, parseUnsubscribes } from 'src/utils/parse-unsubscribe.util';
 import { escapeLike, pickPersonByEmail } from 'src/utils/pick-person-by-email.util';
+import { readBrevoConfig } from 'src/utils/read-brevo-config.util';
 
 describe('consentAttributeName', () => {
   it('turns an email type into a Brevo attribute name', () => {
@@ -64,12 +65,47 @@ describe('parseUnsubscribe', () => {
   });
 });
 
+describe('parseUnsubscribes', () => {
+  it('reads every unsubscribe of a batch and skips the other events', () => {
+    expect(
+      parseUnsubscribes([
+        { event: 'unsubscribe', email: 'Ann@Example.org', list_id: [3] },
+        { event: 'opened', email: 'bob@example.org' },
+        { event: 'unsubscribe', email: 'cas@example.org' },
+      ]),
+    ).toEqual([
+      { email: 'ann@example.org', listIds: [3] },
+      { email: 'cas@example.org', listIds: [] },
+    ]);
+  });
+
+  it('reads a single event too', () => {
+    expect(parseUnsubscribes({ event: 'unsubscribe', email: 'ann@example.org' })).toEqual([{ email: 'ann@example.org', listIds: [] }]);
+    expect(parseUnsubscribes({ event: 'opened', email: 'ann@example.org' })).toEqual([]);
+    expect(parseUnsubscribes(null)).toEqual([]);
+  });
+});
+
 describe('isValidWebhookToken', () => {
   it('accepts only the configured token', () => {
-    expect(isValidWebhookToken('secret-token', 'secret-token')).toBe(true);
-    expect(isValidWebhookToken('secret-tokeN', 'secret-token')).toBe(false);
-    expect(isValidWebhookToken(undefined, 'secret-token')).toBe(false);
+    const token = 'a-long-random-webhook-token';
+
+    expect(isValidWebhookToken(token, token)).toBe(true);
+    expect(isValidWebhookToken('a-long-random-webhook-tokeN', token)).toBe(false);
+    expect(isValidWebhookToken(undefined, token)).toBe(false);
     expect(isValidWebhookToken('x', null)).toBe(false);
+  });
+
+});
+
+describe('readBrevoConfig', () => {
+  it('keeps a webhook token shorter than 24 characters and flags it', () => {
+    expect(readBrevoConfig({ BREVO_WEBHOOK_TOKEN: 'secret-token' })).toMatchObject({ webhookToken: 'secret-token', isWebhookTokenTooShort: true });
+    expect(readBrevoConfig({ BREVO_WEBHOOK_TOKEN: ' a-long-random-webhook-token ' })).toMatchObject({
+      webhookToken: 'a-long-random-webhook-token',
+      isWebhookTokenTooShort: false,
+    });
+    expect(readBrevoConfig({})).toMatchObject({ apiKey: null, webhookToken: null, isWebhookTokenTooShort: false, folderName: 'Twenty' });
   });
 });
 

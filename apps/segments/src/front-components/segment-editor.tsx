@@ -16,7 +16,7 @@ import { type EditorMetadata } from 'src/types/editor-metadata';
 import { type SegmentDefinition } from 'src/types/segment-definition';
 import { evaluateDefinition } from 'src/utils/evaluate-definition.util';
 import { isConditionComplete } from 'src/utils/is-condition-complete.util';
-import { parseDefinition } from 'src/utils/parse-definition.util';
+import { readStoredDefinition } from 'src/utils/read-stored-definition.util';
 
 const EMPTY: SegmentDefinition = { match: 'ALL', conditions: [] };
 const SAMPLE_SIZE = 5;
@@ -39,6 +39,8 @@ const SegmentEditor = () => {
 
   const [metadata, setMetadata] = useState<EditorMetadata | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Why the stored definition could not be read, until the user starts over.
+  const [unreadable, setUnreadable] = useState<string | null>(null);
   const [definition, setDefinition] = useState<SegmentDefinition>(EMPTY);
   const [saved, setSaved] = useState('');
   const [preview, setPreview] = useState<Preview>({ status: 'INCOMPLETE' });
@@ -53,17 +55,12 @@ const SegmentEditor = () => {
 
     try {
       const [nextMetadata, segment] = await Promise.all([fetchEditorMetadata(client), api.fetchSegment(segmentId)]);
-      let stored = EMPTY;
-
-      try {
-        stored = segment?.definition ? parseDefinition(segment.definition) : EMPTY;
-      } catch {
-        stored = EMPTY;
-      }
+      const stored = readStoredDefinition(segment?.definition);
 
       setMetadata(nextMetadata);
-      setDefinition(stored);
-      setSaved(JSON.stringify(stored));
+      setDefinition(stored.definition);
+      setSaved(JSON.stringify(stored.definition));
+      setUnreadable(stored.error);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : String(error));
     }
@@ -159,6 +156,17 @@ const SegmentEditor = () => {
       <div style={{ display: 'flex', justifyContent: 'center', padding: theme.spacing[4] }}>
         <Loader />
       </div>
+    );
+  }
+
+  if (unreadable) {
+    return (
+      <Callout
+        status="error"
+        title={t('The saved conditions could not be read')}
+        description={unreadable}
+        action={<Callout.Action onClick={() => setUnreadable(null)}>{t('Start over')}</Callout.Action>}
+      />
     );
   }
 

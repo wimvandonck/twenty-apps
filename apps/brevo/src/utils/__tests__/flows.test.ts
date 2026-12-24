@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { type BrevoDeps, type TwentyDeps } from 'src/types/brevo-deps';
-import { handleUnsubscribe } from 'src/utils/handle-unsubscribe.util';
+import { handleUnsubscribe, handleUnsubscribes } from 'src/utils/handle-unsubscribe.util';
 import { syncAll } from 'src/utils/sync-all.util';
 import { syncMembership } from 'src/utils/sync-membership.util';
 import { syncPerson } from 'src/utils/sync-person.util';
@@ -92,6 +92,20 @@ describe('syncMembership', () => {
     await syncMembership(t, b, 'climate', 'ann', false);
     expect(b.removeFromList).toHaveBeenCalledWith(12, ['ann@example.org']);
 
+    const spaced = brevo();
+
+    await syncMembership(
+      twenty({
+        getList: vi.fn(async (id: string) => ({ id, name: 'Klimaat', isSynced: true, brevoListId: 12 })),
+        getPerson: vi.fn(async (id: string) => ({ id, email: ' Ann@Example.org ', firstName: 'Ann', lastName: 'Peeters' })),
+      }),
+      spaced,
+      'climate',
+      'ann',
+      false,
+    );
+    expect(spaced.removeFromList).toHaveBeenCalledWith(12, ['ann@example.org']);
+
     const internal = brevo();
 
     await syncMembership(twenty({ getList: vi.fn(async (id: string) => ({ id, name: 'AV', isSynced: false, brevoListId: null })) }), internal, 'agm', 'ann', true);
@@ -103,7 +117,7 @@ describe('syncAll', () => {
   it('puts every member of every synced list in Brevo', async () => {
     const b = brevo();
 
-    expect(await syncAll(twenty(), b)).toEqual({ lists: 1, contacts: 2, failed: 0 });
+    expect(await syncAll(twenty(), b)).toEqual({ lists: 1, contacts: 2, failed: 0, failedLists: 0 });
     expect(b.upsertContact).toHaveBeenCalledTimes(2);
     expect(b.upsertContact.mock.calls[1][0]).toMatchObject({ listIds: [12] });
   });
@@ -113,8 +127,47 @@ describe('syncAll', () => {
 
     b.upsertContact.mockRejectedValueOnce(new Error('invalid email'));
 
-    expect(await syncAll(twenty(), b)).toEqual({ lists: 1, contacts: 1, failed: 1 });
+    expect(await syncAll(twenty(), b)).toEqual({ lists: 1, contacts: 1, failed: 1, failedLists: 0 });
     expect(b.upsertContact).toHaveBeenCalledTimes(2);
+  });
+
+  it('writes someone on several lists once, with all their lists', async () => {
+    const t = twenty({
+      getSyncedLists: vi.fn(async () => [
+        { id: 'climate', name: 'Klimaat', isSynced: true, brevoListId: 12 },
+        { id: 'news', name: 'Nieuws', isSynced: true, brevoListId: 13 },
+      ]),
+      getMemberPersonIds: vi.fn(async (listId: string) => (listId === 'climate' ? ['ann', 'bob'] : ['ann'])),
+    });
+    const b = brevo();
+
+    expect(await syncAll(t, b)).toEqual({ lists: 2, contacts: 2, failed: 0, failedLists: 0 });
+    expect(t.getPerson).toHaveBeenCalledTimes(2);
+    expect(b.upsertContact.mock.calls[0][0]).toMatchObject({ listIds: [12, 13] });
+    expect(b.upsertContact.mock.calls[1][0]).toMatchObject({ listIds: [12] });
+  });
+
+  it('goes on with the other lists when one cannot be prepared', async () => {
+    const t = twenty({
+      getSyncedLists: vi.fn(async () => [
+        { id: 'new', name: 'Nieuw', isSynced: true, brevoListId: null },
+        { id: 'climate', name: 'Klimaat', isSynced: true, brevoListId: 12 },
+      ]),
+    });
+    const b = brevo();
+
+    b.createList.mockRejectedValueOnce(new Error('Brevo creating list Nieuw failed (500): '));
+
+    expect(await syncAll(t, b)).toEqual({ lists: 2, contacts: 2, failed: 0, failedLists: 1 });
+    expect(b.upsertContact.mock.calls[0][0]).toMatchObject({ listIds: [12] });
+  });
+
+  it('counts someone whose consents cannot be read and goes on', async () => {
+    const getConsents = vi.fn().mockRejectedValueOnce(new Error('Request failed with status 503')).mockResolvedValue([]);
+    const b = brevo();
+
+    expect(await syncAll(twenty({ getConsents }), b)).toEqual({ lists: 1, contacts: 1, failed: 1, failedLists: 0 });
+    expect(b.upsertContact).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -132,5 +185,47 @@ describe('handleUnsubscribe', () => {
 
     expect(await handleUnsubscribe(t, { email: 'nobody@example.org', listIds: [] })).toEqual({ handled: false });
     expect(t.withdrawAllConsents).not.toHaveBeenCalled();
+  });
+
+  it('still leaves the lists when withdrawing the consents fails, and reports the failure', async () => {
+    const t = twenty({ withdrawAllConsents: vi.fn(async () => Promise.reject(new Error('Consents app is down'))) });
+
+    await expect(handleUnsubscribe(t, { email: 'ann@example.org', listIds: [12] })).rejects.toThrow('Consents app is down');
+    expect(t.removeMembership).toHaveBeenCalledWith('climate', 'ann');
+  });
+
+  it('leaves the other lists when one cannot be left, and reports the failure', async () => {
+    const t = twenty({
+      getListsByBrevoIds: vi.fn(async () => [
+        { id: 'climate', name: 'Klimaat', isSynced: true, brevoListId: 12 },
+        { id: 'news', name: 'Nieuws', isSynced: true, brevoListId: 13 },
+      ]),
+    });
+
+    t.removeMembership.mockRejectedValueOnce(new Error('Twenty is busy'));
+
+    await expect(handleUnsubscribe(t, { email: 'ann@example.org', listIds: [12, 13] })).rejects.toThrow('Twenty is busy');
+    expect(t.removeMembership).toHaveBeenCalledWith('news', 'ann');
+  });
+});
+
+describe('handleUnsubscribes', () => {
+  it('handles every event of a batch, also after one fails, and reports the failure', async () => {
+    const t = twenty({ findPersonIdByEmail: vi.fn(async (email: string) => email.split('@')[0]) });
+
+    t.withdrawAllConsents.mockRejectedValueOnce(new Error('Consents app is down'));
+
+    await expect(
+      handleUnsubscribes(t, [
+        { email: 'ann@example.org', listIds: [] },
+        { email: 'bob@example.org', listIds: [] },
+      ]),
+    ).rejects.toThrow('Consents app is down');
+    expect(t.withdrawAllConsents).toHaveBeenCalledWith('bob');
+  });
+
+  it('says whether anyone was found', async () => {
+    expect(await handleUnsubscribes(twenty(), [{ email: 'ann@example.org', listIds: [] }])).toEqual({ handled: true });
+    expect(await handleUnsubscribes(twenty(), [])).toEqual({ handled: false });
   });
 });

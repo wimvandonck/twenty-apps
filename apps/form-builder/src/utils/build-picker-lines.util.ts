@@ -20,13 +20,14 @@ const toQuantities = (picker: FormPicker, posted: Record<string, unknown>): Arra
     : Object.entries(posted);
 
 // The line records a picker's choices become, with prices taken from the
-// records in Twenty, never from the browser.
+// records in Twenty, never from the browser. currencyCode is the form's
+// currency, or null without payment settings: then each price keeps its own.
 export const buildPickerLines = (
   picker: FormPicker,
   choices: PickerChoice[],
   posted: Record<string, unknown>,
   messages: PublicFormMessages,
-  currencyCode: string,
+  formCurrencyCode: string | null,
 ): PickerLines => {
   const lines: Array<Record<string, unknown>> = [];
   const errors: string[] = [];
@@ -52,9 +53,11 @@ export const buildPickerLines = (
       continue;
     }
 
-    if (choice.priceMicros !== null && choice.currencyCode !== currencyCode) {
+    if (formCurrencyCode !== null && choice.priceMicros !== null && choice.currencyCode !== formCurrencyCode) {
       return { lines: [], totalMicros: 0, errors: [messages.misconfigured] };
     }
+
+    const currencyCode = formCurrencyCode ?? choice.currencyCode ?? 'EUR';
 
     const unitMicros = choice.priceMicros ?? 0;
     const base: Record<string, unknown> = { [picker.line.sourceJoinColumnName]: choice.id };

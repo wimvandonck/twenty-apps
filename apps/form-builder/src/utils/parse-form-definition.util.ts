@@ -1,6 +1,7 @@
 import { LIST_PERSON_OBJECT_NAME_SINGULAR } from 'src/constants/list-objects';
 import { CURRENCY_CODES } from 'src/constants/currency-codes';
 import { MATCH_FIELD_TYPES } from 'src/constants/match-field-types';
+import { PROTECTED_RELATION_TARGETS } from 'src/constants/protected-relation-targets';
 import { type FormDefinition } from 'src/types/form-definition';
 import { type FormField } from 'src/types/form-field';
 import { type FormConsent } from 'src/types/form-consent';
@@ -233,7 +234,13 @@ const parseRecordFieldRefs = (value: unknown, recordKeys: string[]): Array<{ rec
 };
 
 // Forms saved before pickers existed have none. A picker's line may only
-// point at records of the form.
+// point at records of the form, and its choices, which the page publishes,
+// never come from a protected object.
+const isProtectedPickerSource = (picker: unknown): boolean =>
+  isObject(picker) &&
+  isObject(picker.source) &&
+  PROTECTED_RELATION_TARGETS.some(({ plural }) => plural === (picker.source as { objectNamePlural?: unknown }).objectNamePlural);
+
 const parsePicker = (value: unknown, recordKeys: string[]): FormPicker | null => {
   if (!isObject(value) || !isIdentifier(value.key) || !isObject(value.source) || !isObject(value.line)) {
     return null;
@@ -246,6 +253,7 @@ const parsePicker = (value: unknown, recordKeys: string[]): FormPicker | null =>
 
   if (
     !isIdentifier(source.objectNamePlural) ||
+    PROTECTED_RELATION_TARGETS.some(({ plural }) => plural === source.objectNamePlural) ||
     !isIdentifier(line.objectNamePlural) ||
     !isIdentifier(line.sourceJoinColumnName) ||
     !filters.every(
@@ -388,7 +396,10 @@ export const parseFormDefinition = (value: unknown): FormDefinition | null => {
     return null;
   }
 
-  const pickers = (Array.isArray(value.pickers) ? value.pickers : []).map((picker) => parsePicker(picker, recordKeys));
+  // A picker saved before protected objects were refused is dropped, so the rest of the form survives.
+  const pickers = (Array.isArray(value.pickers) ? value.pickers : [])
+    .filter((picker) => !isProtectedPickerSource(picker))
+    .map((picker) => parsePicker(picker, recordKeys));
   const pickerKeys = pickers.map((picker) => picker?.key);
 
   if (pickers.some((picker) => picker === null) || new Set(pickerKeys).size !== pickerKeys.length) {

@@ -32,7 +32,11 @@ export const savePreferences = async (
     return { ok: false };
   }
 
-  const update = applyPreferences(before, { grantedEmailTypeIds: posted.consent, memberListIds: posted.list });
+  const update = applyPreferences(before, {
+    grantedEmailTypeIds: posted.consent,
+    memberListIds: posted.list,
+    shown: posted.shown,
+  });
 
   if (update.changes.length > 0) {
     await recordChanges(
