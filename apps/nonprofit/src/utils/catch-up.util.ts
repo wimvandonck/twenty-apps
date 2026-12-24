@@ -1,5 +1,6 @@
 import { type RestRecord } from 'src/twenty-client/rest-records';
 import { fillMembership } from 'src/utils/fill-membership.util';
+import { today } from 'src/utils/today.util';
 import { updateInChunks } from 'src/utils/update-in-chunks.util';
 
 type Records = {
@@ -19,13 +20,20 @@ const BEHIND_A_PAID_PAYMENT: Array<[string, string, Record<string, string>]> = [
 // Finishes what the reactions to the last two days' changes could not, for
 // example during an outage of Twenty. Older records are left alone, and so are
 // refunds: a membership or order someone kept on purpose must not be cancelled.
-export const catchUp = async (records: Records, now: Date, today: string): Promise<{ failed: number }> => {
+export const catchUp = async (records: Records, now: Date): Promise<{ failed: number }> => {
   const since = new Date(now.getTime() - TWO_DAYS_MS).toISOString();
-  const unfinished = await records.list(
+  const withoutEnd = await records.list(
     'memberships',
     `and(endsOn[is]:NULL,membershipTypeId[is]:NOT_NULL,createdAt[gte]:"${since}")`,
   );
-  const memberships = await updateInChunks(unfinished, ({ id }) => fillMembership(records, id, today), 5);
+  // One that has a name and a start was filled in before: its end date was
+  // emptied on purpose.
+  const unfinished = withoutEnd.filter(({ name, startsOn }) => !name || !startsOn);
+  const memberships = await updateInChunks(
+    unfinished,
+    ({ id, createdAt }) => fillMembership(records, id, today(typeof createdAt === 'string' ? new Date(createdAt) : now)),
+    5,
+  );
   const paid = new Set((await records.list('payments', `and(status[eq]:PAID,updatedAt[gte]:"${since}")`)).map(({ id }) => id));
   let failed = memberships.failed;
 

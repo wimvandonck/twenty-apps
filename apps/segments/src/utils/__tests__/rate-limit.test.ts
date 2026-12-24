@@ -23,6 +23,7 @@ const createWorld = (mode: 'DYNAMIC' | 'STATIC', { perMinute = 100, before = [] 
   let minute = 0;
   let left = perMinute;
   let refusedBatches = 0;
+  let brokenWrites = 0;
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   const fetchMock = async (input: string | URL | Request, init?: RequestInit) => {
@@ -37,7 +38,7 @@ const createWorld = (mode: 'DYNAMIC' | 'STATIC', { perMinute = 100, before = [] 
     const url = String(input);
 
     if (left < 0) {
-      return url.endsWith('/graphql') ? json({ errors: [{ message: 'Limit reached (100 tokens per 60000 ms)' }] }) : json({}, 429);
+      return url.endsWith('/graphql') ? json({ errors: [{ message: 'Rate limit exceeded for apiKey: 100 requests per 60s.' }] }) : json({}, 429);
     }
 
     const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -61,6 +62,12 @@ const createWorld = (mode: 'DYNAMIC' | 'STATIC', { perMinute = 100, before = [] 
           : [];
 
       return json({ data: { page: { edges: nodes.map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } } } });
+    }
+
+    if (url.includes('messageListMembers') && init?.method === 'POST' && brokenWrites > 0) {
+      brokenWrites -= 1;
+
+      return json({}, 503);
     }
 
     if (url.includes('/rest/batch/')) {
@@ -91,7 +98,7 @@ const createWorld = (mode: 'DYNAMIC' | 'STATIC', { perMinute = 100, before = [] 
 
     return json({});
   };
-  const run = (options: { isNewList?: boolean; stopWorkAfter?: number; stopWaitingAfter?: number } = {}) =>
+  const run = (options: { isNewList?: boolean; isContinuing?: boolean; stopWorkAfter?: number; stopWaitingAfter?: number } = {}) =>
     recalculateSegment(
       createTwentyApi(new RestApiClient({ baseUrl: 'https://crm.test', token: 't', fetch: fetchMock as typeof fetch }), {
         stopWaitingAt: time + (options.stopWaitingAfter ?? 285_000),
@@ -100,10 +107,10 @@ const createWorld = (mode: 'DYNAMIC' | 'STATIC', { perMinute = 100, before = [] 
       }),
       'a',
       new Date(),
-      { isNewList: options.isNewList, stopWorkAt: time + (options.stopWorkAfter ?? 230_000), clock: () => time },
+      { isNewList: options.isNewList, isContinuing: options.isContinuing, stopWorkAt: time + (options.stopWorkAfter ?? 230_000), clock: () => time },
     );
 
-  return { members, deletes, segment, run, refuseBatches: (count: number) => (refusedBatches = count) };
+  return { members, deletes, segment, run, refuseBatches: (count: number) => (refusedBatches = count), breakWrites: (count: number) => (brokenWrites = count) };
 };
 
 describe('a segment that meets the rate limit of Twenty', () => {
@@ -141,6 +148,41 @@ describe('a segment that meets the rate limit of Twenty', () => {
     await world.run();
     expect(world.members.size).toBe(500);
     expect(world.segment.lastCalculatedAt).toEqual(expect.any(String));
+  });
+
+  it('does not put back someone who left between two runs of a static segment', async () => {
+    const world = createWorld('STATIC');
+
+    await world.run({ stopWorkAfter: 800 });
+
+    const [left] = [...world.members];
+
+    world.members.delete(left);
+    await world.run({ isContinuing: true });
+    expect(world.members.size).toBe(499);
+    expect(world.members.has(left)).toBe(false);
+
+    await world.run();
+    expect(world.members.size).toBe(500);
+  });
+
+  it('keeps a static segment unfinished while Twenty cannot be written', async () => {
+    const world = createWorld('STATIC', { perMinute: 10_000 });
+
+    world.breakWrites(30);
+    expect(await world.run()).toMatchObject({ failed: 0, waiting: 29 });
+    expect(world.segment.lastCalculatedAt).toBeNull();
+
+    await world.run({ isContinuing: true });
+    expect(world.members.size).toBe(500);
+    expect(world.segment.lastCalculatedAt).toEqual(expect.any(String));
+  });
+
+  it('takes a segment up again when every request was refused', async () => {
+    const world = createWorld('STATIC', { perMinute: 2 });
+
+    await world.run({ stopWaitingAfter: 0 });
+    expect(world.segment.lastCalculatedAt).toBeNull();
   });
 
   it('adds people one by one when a batch is refused', async () => {

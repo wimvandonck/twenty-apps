@@ -13,7 +13,7 @@ import { fetchPublishedForm } from 'src/twenty-client/fetch-published-form';
 import { type SubmissionOptIns, type SubmissionValues } from 'src/types/submission-values';
 import { addChosenRelations } from 'src/utils/add-chosen-relations.util';
 import { applyListRequirements } from 'src/utils/apply-list-requirements.util';
-import { countSubmission } from 'src/utils/count-submission.util';
+import { countAccepted, countAttempt } from 'src/utils/count-submission.util';
 import { getPublicFormMessages } from 'src/utils/get-public-form-messages.util';
 import { loadPickerChoices } from 'src/utils/load-picker-choices.util';
 import { loadRelationOptions } from 'src/utils/load-relation-options.util';
@@ -50,7 +50,7 @@ const handler = async (event: RoutePayload) => {
   const published = await fetchPublishedForm(client, formId);
   const ipAddress = event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || undefined;
 
-  if (published !== null && !(await countSubmission(kv, formId ?? '', ipAddress))) {
+  if (published !== null && !(await countAttempt(kv, formId ?? '', ipAddress))) {
     return json(429, { ok: false, errors: [messages.tooManySubmissions] });
   }
 
@@ -84,6 +84,11 @@ const handler = async (event: RoutePayload) => {
     language,
     visitor: { ...(ipAddress ? { ipAddress } : {}), ...(userAgent ? { userAgent } : {}) },
   });
+
+  // Refused for mistakes: nothing was written.
+  if (result.ok || result.status !== 422) {
+    await countAccepted(kv, formId ?? '');
+  }
 
   if (!result.ok) {
     return json(result.status, { ok: false, errors: result.errors });

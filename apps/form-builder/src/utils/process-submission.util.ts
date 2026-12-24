@@ -185,7 +185,7 @@ export const processSubmission = async (
     for (const list of definition.lists) {
       const personId = recordIds.get(list.recordKey);
 
-      if (personId === undefined || (list.optIn && optIns[list.key] !== true)) {
+      if (personId === undefined || optIns[list.key] === false || (list.optIn && optIns[list.key] !== true)) {
         continue;
       }
 

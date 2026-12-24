@@ -36,6 +36,32 @@ describe('createTwentyDeps', () => {
     await expect(client({ '/rest/people/ann': failure(400, { messages: ['Invalid id'] }) }).deps.getPerson('ann')).rejects.toThrow('400');
   });
 
+  it('waits for the rate limit while reading a large workspace, until its time is up', async () => {
+    let time = 0;
+    let left = 100;
+    const get = async (_path: string, { query }: { query: Record<string, unknown> }) => {
+      left -= 1;
+
+      if (left < 0) throw failure(429);
+
+      const page = Number(query.starting_after ?? 0);
+
+      return { data: { people: [{ id: `person-${page}` }] }, pageInfo: { hasNextPage: page < 249, endCursor: String(page + 1) } };
+    };
+    const deps = (stopWaitingAt: number) =>
+      createTwentyDeps({ get } as unknown as RestApiClient, {
+        stopWaitingAt,
+        clock: () => time,
+        sleep: async (ms) => {
+          time += ms;
+          left = time % 60_000 === 0 ? 100 : left;
+        },
+      });
+
+    expect(await deps(780_000).getPeople()).toHaveLength(250);
+    await expect(deps(time + 5000).getPeople()).rejects.toThrow('429');
+  });
+
   it('fails when the email types cannot be read, instead of leaving consents out', async () => {
     const { deps } = client({ '/rest/consents': consents, '/rest/emailTypes': failure(429) });
 

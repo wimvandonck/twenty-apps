@@ -57,11 +57,16 @@ export const syncPerson = async (twenty: TwentyDeps, brevo: BrevoDeps, personId:
       await brevo.ensureAttribute(attribute, 'boolean');
     }
 
-    if (person.preferencesUrl) {
-      await brevo.ensureAttribute(PREFERENCES_URL_ATTRIBUTE, 'text');
+    const upsert = buildContactUpsert({ ...person, email, consents, listIds: brevoListIds });
+
+    // An account in another language names these differently.
+    for (const attribute of ['FIRSTNAME', 'LASTNAME', PREFERENCES_URL_ATTRIBUTE]) {
+      if (attribute in upsert.attributes) {
+        await brevo.ensureAttribute(attribute, 'text');
+      }
     }
 
-    await brevo.upsertContact(buildContactUpsert({ ...person, email, consents, listIds: brevoListIds }));
+    await brevo.upsertContact(upsert);
 
     const after = await read();
 

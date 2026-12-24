@@ -28,11 +28,14 @@ export const recalculateSegment = async (
   now: Date = new Date(),
   // isNewList: the segment was just moved to this list, so who matched
   // before says nothing about who was taken off it by hand.
+  // isContinuing: finishes a static segment that was cut short, so whoever an
+  // earlier run added and who left the list since then is not put back.
   {
     isNewList = false,
+    isContinuing = false,
     stopWorkAt = Number.POSITIVE_INFINITY,
     clock = Date.now,
-  }: { isNewList?: boolean; stopWorkAt?: number; clock?: () => number } = {},
+  }: { isNewList?: boolean; isContinuing?: boolean; stopWorkAt?: number; clock?: () => number } = {},
 ): Promise<RecalculateResult> => {
   const segment = await api.fetchSegment(segmentId);
 
@@ -41,14 +44,15 @@ export const recalculateSegment = async (
   }
 
   const isStatic = segment.mode === 'STATIC';
+  const startsOver = isNewList || (isStatic && !isContinuing);
 
   try {
     // Who matched before belongs to the old list, and a static segment is
     // unfinished until everyone is on the list. Saved first, so a run that is
     // cut off goes on from here.
-    if (isNewList || isStatic) {
+    if (startsOver || isStatic) {
       await api.updateSegment(segment.id, {
-        ...(isNewList ? { matchedPersonIds: [] } : {}),
+        ...(startsOver ? { matchedPersonIds: [] } : {}),
         ...(isStatic ? { lastCalculatedAt: null } : {}),
       });
     }
@@ -64,7 +68,7 @@ export const recalculateSegment = async (
 
     const changes = computeListChanges(
       matched,
-      isNewList ? new Set() : toIdSet(segment.matchedPersonIds),
+      startsOver ? new Set() : toIdSet(segment.matchedPersonIds),
       new Set(memberIdsByPerson.keys()),
       isStatic,
     );
@@ -88,19 +92,15 @@ export const recalculateSegment = async (
     const waitingAdds = new Set(consent.add);
     const waitingRemoves = new Set(remove);
     let isStopped = false;
-    const attempt = async (action: () => Promise<unknown>, onFailure: (error: unknown) => unknown): Promise<boolean> => {
+    const attempt = async (action: () => Promise<unknown>, onFailure: (error: unknown) => unknown) => {
       try {
         await action();
-
-        return true;
       } catch (error) {
         if (isRateLimited(error)) {
           isStopped = true;
         } else {
           await onFailure(error);
         }
-
-        return false;
       }
     };
     const canGoOn = () => !isStopped && clock() < stopWorkAt;
@@ -122,8 +122,11 @@ export const recalculateSegment = async (
           waitingRemoves.delete(personId);
         },
         (error) => {
-          waitingRemoves.delete(personId);
-          failedRemoves.add(personId);
+          if (!isTransientError(error)) {
+            waitingRemoves.delete(personId);
+            failedRemoves.add(personId);
+          }
+
           console.error(`Segment ${segment.id}: removing person ${personId} failed`, error);
         },
       );
@@ -149,8 +152,11 @@ export const recalculateSegment = async (
                 waitingAdds.delete(personId);
               },
               (error) => {
-                waitingAdds.delete(personId);
-                failedAdds.add(personId);
+                if (!isTransientError(error)) {
+                  waitingAdds.delete(personId);
+                  failedAdds.add(personId);
+                }
+
                 console.error(`Segment ${segment.id}: adding person ${personId} failed`, error);
               },
             );
@@ -190,8 +196,8 @@ export const recalculateSegment = async (
         // A static segment is only calculated again by itself when that can help.
         lastCalculatedAt: isStatic && isTransientError(error) ? null : now.toISOString(),
         lastResult: `Error: ${message}`,
-        // The remembered people belong to the old list; the next run starts clean.
-        ...(isNewList ? { matchedPersonIds: [] } : {}),
+        // The remembered people belong to the old list or definition; the next run starts clean.
+        ...(startsOver ? { matchedPersonIds: [] } : {}),
       })
       .catch((saveError: unknown) => console.error(`Segment ${segment.id}: saving the error failed`, saveError));
 

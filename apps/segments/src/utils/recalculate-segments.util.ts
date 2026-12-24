@@ -33,7 +33,7 @@ export const recalculateSegments = async (
     }
 
     try {
-      results.push(await recalculate(api, segmentId, new Date(), { stopWorkAt }));
+      results.push(await recalculate(api, segmentId, new Date(), { isContinuing: true, stopWorkAt }));
     } catch (error) {
       console.error(`Segment ${segmentId} could not be recalculated`, error);
       results.push({ segmentId, error: error instanceof Error ? error.message : String(error) });

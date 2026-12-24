@@ -1,6 +1,6 @@
 import { defineLogicFunction } from 'twenty-sdk/define';
 
-import { syncAll } from 'src/utils/sync-all.util';
+import { BUDGET_MS, syncAll } from 'src/utils/sync-all.util';
 import { withBrevo } from 'src/utils/with-brevo.util';
 
 // Every night, every member of every synced list is put in Brevo again.
@@ -9,6 +9,6 @@ export default defineLogicFunction({
   name: 'sync-all-nightly',
   description: 'Puts every member of every synced list in Brevo, with their consents',
   timeoutSeconds: 900,
-  handler: async () => withBrevo(syncAll),
+  handler: async () => withBrevo(syncAll, { stopWaitingAt: Date.now() + BUDGET_MS }),
   cronTriggerSettings: { pattern: '43 3 * * *' },
 });

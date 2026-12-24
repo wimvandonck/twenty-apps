@@ -120,6 +120,13 @@ describe('a failed submission and matched records', () => {
     expect(api.create).toHaveBeenCalledWith('messageListMembers', { listId: NEWSLETTER.listId, personId: 'existing' });
   });
 
+  it('respects a box left unticked, also when the list could not be read and the form says always', async () => {
+    const api = createApi();
+
+    await processSubmission({ ...DEFINITION, lists: [NEWSLETTER] }, VALUES, api, MESSAGES, { [NEWSLETTER.key]: false });
+    expect(api.create).not.toHaveBeenCalledWith('messageListMembers', expect.anything());
+  });
+
   it('logs the status of a failed request, never its address', async () => {
     const failure = Object.assign(new Error('Request to https://crm.example.com/rest/people?filter=emails.primaryEmail[eq]:"ada@example.com" failed'), {
       status: 400,

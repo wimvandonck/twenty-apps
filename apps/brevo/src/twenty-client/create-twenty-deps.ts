@@ -3,7 +3,13 @@ import { RestApiClient } from 'twenty-client-sdk/rest';
 import { type PersonConsent, type PersonContact, type SyncedList, type TwentyDeps } from 'src/types/brevo-deps';
 import { fetchAllPages, type PageGetter } from 'src/utils/fetch-all-pages.util';
 import { isNotFoundError } from 'src/utils/is-not-found-error.util';
+import { isRateLimited } from 'src/utils/is-transient-error.util';
 import { escapeLike, pickPeopleByEmail } from 'src/utils/pick-people-by-email.util';
+
+const RATE_LIMIT_PAUSE_MS = 10_000;
+
+// Without stopWaitingAt, a read refused by the rate limit fails at once.
+export type Patience = { stopWaitingAt?: number; clock?: () => number; sleep?: (ms: number) => Promise<unknown> };
 
 type Row = { id: string } & Record<string, unknown>;
 
@@ -31,8 +37,25 @@ const toPerson = (row: Row): PersonContact => {
 };
 
 // The people, consents and lists the sync reads, over Twenty's REST API.
-export const createTwentyDeps = (client: RestApiClient = new RestApiClient()): TwentyDeps => {
-  const get: PageGetter = (path, query) => client.get(path, { query });
+export const createTwentyDeps = (
+  client: RestApiClient = new RestApiClient(),
+  { stopWaitingAt = 0, clock = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: Patience = {},
+): TwentyDeps => {
+  // Twenty allows about 100 requests a minute per workspace, fewer than the
+  // nightly run needs to read a large one.
+  const get: PageGetter = async (path, query) => {
+    for (;;) {
+      try {
+        return await client.get(path, { query });
+      } catch (error) {
+        if (!isRateLimited(error) || clock() + RATE_LIMIT_PAUSE_MS > stopWaitingAt) {
+          throw error;
+        }
+
+        await sleep(RATE_LIMIT_PAUSE_MS);
+      }
+    }
+  };
   // Every matching record, past the 200 one call returns.
   const list = (namePlural: string, filter?: string, max?: number): Promise<Row[]> =>
     fetchAllPages<Row>(get, `/rest/${namePlural}`, filter ? { filter } : {}, max);

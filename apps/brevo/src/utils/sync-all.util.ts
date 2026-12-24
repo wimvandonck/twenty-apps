@@ -7,7 +7,7 @@ import { releaseAddress } from 'src/utils/release-address.util';
 import { syncPerson } from 'src/utils/sync-person.util';
 
 // The function may run for 900 seconds; no person is started after this.
-const BUDGET_MS = 780_000;
+export const BUDGET_MS = 780_000;
 const DEFAULT_WAIT_SECONDS = 30;
 // Brevo's hourly limit is not worth waiting for: the rest is for the next night.
 const MAX_WAIT_SECONDS = 120;
@@ -28,7 +28,8 @@ export const syncAll = async (
     clock = Date.now,
     sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
     budgetMs = BUDGET_MS,
-  }: { clock?: () => number; sleep?: (ms: number) => Promise<void>; budgetMs?: number } = {},
+    random = Math.random,
+  }: { clock?: () => number; sleep?: (ms: number) => Promise<void>; budgetMs?: number; random?: () => number } = {},
 ) => {
   const startedAt = clock();
   const contacts = await brevo.getContacts();
@@ -60,6 +61,7 @@ export const syncAll = async (
     consentsByPerson: await twenty.getConsentsByPerson(),
     listIdsByPerson,
     emailTypeNames: await twenty.getEmailTypeNames(),
+    startAt: random(),
   });
   const result = { lists: lists.filter(({ isSynced }) => isSynced).length, updated: 0, failed: 0, failedLists, postponed: 0 };
 

@@ -28,10 +28,13 @@ export const isEmptyValue = (value: unknown): boolean => {
 // What a submission may write on a record that existed already. Anyone can
 // send a form with somebody else's email address, so what is known already
 // stays, unless the form's author chose to overwrite it. A field with several
-// parts, such as an address, is filled as a whole or not at all.
+// parts, such as an address, is filled as a whole or not at all. An unticked
+// box can still be ticked: nobody filled that in.
 export const keepEmptyFields = (
   record: FormRecord,
   data: Record<string, unknown>,
   existing: Record<string, unknown>,
 ): Record<string, unknown> =>
-  record.overwrite === true ? data : Object.fromEntries(Object.entries(data).filter(([name]) => isEmptyValue(existing[name])));
+  record.overwrite === true
+    ? data
+    : Object.fromEntries(Object.entries(data).filter(([name]) => existing[name] === false || isEmptyValue(existing[name])));

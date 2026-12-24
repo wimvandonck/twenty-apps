@@ -65,17 +65,19 @@ export const createTwentyApi = (
   // donations queries. The object's singular name gives the type.
   let singularByPlural: Promise<Map<string, string>> | undefined;
   const filterTypeOf = async (queryName: string): Promise<string> => {
-    singularByPlural ??= patiently(() =>
-      client.post<GraphqlResponse<{ objects: { edges: { node: { nameSingular: string; namePlural: string } }[] } }>>(
-        '/metadata',
-        { query: '{ objects(paging: { first: 1000 }) { edges { node { nameSingular namePlural } } } }' },
-      ),
-    ).then((response) => {
+    singularByPlural ??= patiently(async () => {
+      const response = await client.post<
+        GraphqlResponse<{ objects: { edges: { node: { nameSingular: string; namePlural: string } }[] } }>
+      >('/metadata', { query: '{ objects(paging: { first: 1000 }) { edges { node { nameSingular namePlural } } } }' });
+
       if (!response.data) {
         throw new Error(response.errors?.map((error) => error.message).join('; ') ?? 'Twenty returned no objects');
       }
 
       return new Map(response.data.objects.edges.map(({ node }) => [node.namePlural, node.nameSingular]));
+    }).catch((error: unknown) => {
+      singularByPlural = undefined;
+      throw error;
     });
 
     const plural = queryName.replace(/GroupBy$/, '');

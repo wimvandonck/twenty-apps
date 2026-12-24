@@ -13,7 +13,8 @@ All notable changes to this application are documented in this file.
 - A consent withdrawn while the contact is being written no longer ends up as granted in Brevo
 - A webhook token shorter than 24 characters logs a warning; choose a longer one in the app's settings and in the webhook address in Brevo
 - A consent is no longer left out when Twenty can't be read for a moment; that person is counted as failed and written the next night
-- The nightly sync goes on when one list fails
+- The nightly sync goes on when one list fails, waits when Twenty's limit on requests is reached, and starts with other people each night, so nobody stays at the end of the queue
+- The FIRSTNAME and LASTNAME attributes are created in a Brevo account that names them differently
 - An unsubscribe still takes the person off the lists when withdrawing the consents fails, and Brevo is asked to send it again
 - Batched webhooks, with several unsubscribes in one call, are handled
 - An address with spaces around it is removed from a Brevo list under the same spelling it was added with

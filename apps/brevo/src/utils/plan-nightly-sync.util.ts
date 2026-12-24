@@ -13,10 +13,14 @@ type Snapshot = {
   consentsByPerson: Map<string, PersonConsent[]>;
   listIdsByPerson: Map<string, string[]>;
   emailTypeNames: string[];
+  // Where in the queue to start, from 0 to 1.
+  startAt?: number;
 };
 
 // Compares Brevo with Twenty and says who needs work. What must go from Brevo
-// comes first, so a night that is cut short has done that.
+// comes first, so a night that is cut short has done that. The others start
+// at another place each night: people Brevo never stores exactly as sent
+// would otherwise keep everyone behind them waiting.
 export const planNightlySync = (snapshot: Snapshot): NightlyStep[] => {
   const { lists, emailTypeNames } = snapshot;
   const contacts = new Map(snapshot.contacts.map((contact) => [normalizeEmail(contact.email), contact]));
@@ -68,5 +72,7 @@ export const planNightlySync = (snapshot: Snapshot): NightlyStep[] => {
     }
   }
 
-  return [...surplusSteps, ...otherSteps];
+  const start = Math.floor((snapshot.startAt ?? 0) * otherSteps.length);
+
+  return [...surplusSteps, ...otherSteps.slice(start), ...otherSteps.slice(0, start)];
 };

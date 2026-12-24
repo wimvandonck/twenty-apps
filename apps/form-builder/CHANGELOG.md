@@ -17,7 +17,7 @@ All notable changes to this application are documented in this file.
 - An unticked box that isn't required is written as false
 - The bot trap has a name browsers don't fill in, and the submitted language is only kept when the form exists in it
 - A submission that matches an existing record only fills its empty fields, so nobody can overwrite a known person's details by typing their email address. **Replace details that are already filled in** brings back the old behavior per record, with a warning
-- At most 20 submissions per visitor and 200 per form are accepted in 10 minutes
+- In 10 minutes, a visitor can send a form at most 20 times and a form accepts at most 200 submissions; attempts with mistakes don't count towards those 200
 - When a list starts or stops requiring an email type, saved forms follow at once
 - When the online payment can't be started, the visitor is told that the submission is saved but not paid
 - Coming back to the form with the browser's back button makes the send button work again

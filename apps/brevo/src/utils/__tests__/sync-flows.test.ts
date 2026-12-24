@@ -35,7 +35,7 @@ describe('syncPerson', () => {
         listIds: [12],
       },
     });
-    expect(state.attributes).toEqual({ CONSENT_NIEUWSBRIEF: 'boolean', CONSENT_ACTIES: 'boolean', PREFERENCES_URL: 'text' });
+    expect(state.attributes).toEqual({ CONSENT_NIEUWSBRIEF: 'boolean', CONSENT_ACTIES: 'boolean', PREFERENCES_URL: 'text', FIRSTNAME: 'text', LASTNAME: 'text' });
   });
 
   it('skips people without an email, and people with nothing to write', async () => {
@@ -233,6 +233,26 @@ describe('syncAll', () => {
     expect(state.contacts[ANN]).toBeUndefined();
   });
 
+  it('starts with someone else on another night, so nobody waits forever', async () => {
+    const { state, twenty, brevo } = fakeServices({ people: two, members: onClimate('ann', 'bob') });
+    let time = 0;
+
+    brevo.upsertContact.mockImplementationOnce(async (body: object) => {
+      time = 2000;
+      state.contacts[(body as { email: string }).email] = { listIds: [12], attributes: {} };
+    });
+
+    expect(await syncAll(twenty, brevo, { clock: () => time, budgetMs: 1000, random: () => 0.9 })).toMatchObject({ postponed: 1 });
+    expect(Object.keys(state.contacts)).toEqual([BOB]);
+  });
+
+  it('creates the name attributes a Brevo account does not have', async () => {
+    const { state, twenty, brevo } = fakeServices({ members: onClimate('ann') });
+
+    await syncPerson(twenty, brevo, 'ann');
+    expect(state.attributes).toMatchObject({ FIRSTNAME: 'text', LASTNAME: 'text' });
+  });
+
   it('waits for the rate limit and tries the same person again', async () => {
     const { state, twenty, brevo } = fakeServices({ members: onClimate('ann') });
     const sleep = vi.fn(async () => undefined);
@@ -264,7 +284,7 @@ describe('syncAll', () => {
     brevo.createList.mockRejectedValueOnce(new BrevoError('down', 500));
     brevo.upsertContact.mockRejectedValueOnce(new BrevoError('invalid', 400));
 
-    expect(await syncAll(twenty, brevo)).toEqual({ lists: 2, updated: 1, failed: 1, failedLists: 1, postponed: 0 });
+    expect(await syncAll(twenty, brevo, { random: () => 0 })).toEqual({ lists: 2, updated: 1, failed: 1, failedLists: 1, postponed: 0 });
     expect(state.contacts[BOB].listIds).toEqual([12]);
   });
 });

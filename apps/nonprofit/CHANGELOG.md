@@ -9,7 +9,7 @@ All notable changes to this application are documented in this file.
 - `yarn seed:demo:clean` deletes only the records the script created, by their id. It used to go by name, which would have permanently deleted real records called the same. Demo data added with an older version has to be deleted in Twenty
 - A membership whose type can't be read at that moment is tried again, instead of staying without an end date and never expiring
 - A record that can't be updated no longer keeps the other records of its payment from following the payment status, and the update is tried again
-- The nightly run finishes memberships and paid payments of the last two days that were left behind
+- The nightly run finishes memberships and paid payments of the last two days that were left behind, and waits when Twenty's limit on requests is reached
 
 ## 0.2.0
 

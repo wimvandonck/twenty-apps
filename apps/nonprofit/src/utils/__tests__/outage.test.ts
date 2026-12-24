@@ -84,13 +84,41 @@ describe('when Twenty cannot be read or written for a moment', () => {
     };
     const records = world(tables);
 
-    expect(await catchUp(records, new Date('2026-05-03T02:17:00Z'), '2026-05-03')).toEqual({ failed: 0 });
+    expect(await catchUp(records, new Date('2026-05-03T02:17:00Z'))).toEqual({ failed: 0 });
     expect(tables.memberships[0]).toMatchObject({ endsOn: '2027-04-30', status: 'ACTIVE' });
     expect(tables.registrations.map(({ paymentStatus }) => paymentStatus)).toEqual(['PAID', 'UNPAID']);
     expect(records.list.mock.calls.slice(0, 2)).toEqual([
       ['memberships', 'and(endsOn[is]:NULL,membershipTypeId[is]:NOT_NULL,createdAt[gte]:"2026-05-01T02:17:00.000Z")'],
       ['payments', 'and(status[eq]:PAID,updatedAt[gte]:"2026-05-01T02:17:00.000Z")'],
     ]);
+  });
+
+  it('starts a forgotten membership on the day it was created, and leaves one without an end on purpose', async () => {
+    const tables = {
+      memberships: [
+        { id: 'late', membershipTypeId: 'year', createdAt: '2026-12-31T10:00:00Z' },
+        { id: 'open', membershipTypeId: 'year', createdAt: '2026-12-31T10:00:00Z', name: 'Ada', startsOn: '2026-12-31' },
+      ] as RestRecord[],
+      membershipTypes: [{ ...TYPE, id: 'year', duration: 'CALENDAR_YEAR' }],
+    };
+
+    await catchUp(world(tables), new Date('2027-01-01T01:17:00Z'));
+    expect(tables.memberships[0]).toMatchObject({ startsOn: '2026-12-31', endsOn: '2026-12-31' });
+    expect(tables.memberships[1].endsOn).toBeUndefined();
+  });
+
+  it('waits at night when Twenty refuses more requests, until its time is up', async () => {
+    let time = 0;
+    const fetchMock = async () => new Response('{"data":{"people":{"id":"x"}}}', { status: time < 60_000 ? 429 : 200 });
+    const records = (stopWaitingAt: number) =>
+      restRecords(new RestApiClient({ baseUrl: 'https://crm.test', token: 't', fetch: fetchMock as typeof fetch }), {
+        stopWaitingAt,
+        clock: () => time,
+        sleep: async (ms) => void (time += ms),
+      });
+
+    await expect(records(30_000).getOrFail('people', 'x')).rejects.toThrow();
+    expect(await records(270_000).getOrFail('people', 'x')).toEqual({ id: 'x' });
   });
 
   it('takes only a missing record for missing', async () => {

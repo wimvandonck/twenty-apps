@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { type RecordApi } from 'src/types/record-api';
-import { countSubmission, type CountStore } from 'src/utils/count-submission.util';
+import { countAccepted, countAttempt, type CountStore } from 'src/utils/count-submission.util';
 import { getPublicFormMessages } from 'src/utils/get-public-form-messages.util';
 import { isEmptyValue, keepEmptyFields } from 'src/utils/keep-empty-fields.util';
 import { parseFormDefinition } from 'src/utils/parse-form-definition.util';
@@ -93,7 +93,15 @@ describe('isEmptyValue', () => {
   it('sees zero and no as an answer', () => {
     expect(isEmptyValue(0)).toBe(false);
     expect(isEmptyValue(false)).toBe(false);
-    expect(keepEmptyFields(PERSON_RECORD, { vip: true, city: 'Gent' }, { vip: false, city: null })).toEqual({ city: 'Gent' });
+    expect(keepEmptyFields(PERSON_RECORD, { seats: 2, city: 'Gent' }, { seats: 0, city: null })).toEqual({ city: 'Gent' });
+  });
+});
+
+describe('keepEmptyFields', () => {
+  it('lets a known person tick a box, but not untick one', () => {
+    const data = { volunteer: true, member: false, seats: 2 };
+
+    expect(keepEmptyFields(PERSON_RECORD, data, { volunteer: false, member: true, seats: 0 })).toEqual({ volunteer: true });
   });
 });
 
@@ -117,7 +125,7 @@ describe('parseFormDefinition', () => {
   });
 });
 
-describe('countSubmission', () => {
+describe('counting submissions', () => {
   const createStore = (): CountStore & { entries: Map<string, unknown> } => {
     const entries = new Map<string, unknown>();
 
@@ -126,7 +134,7 @@ describe('countSubmission', () => {
 
   it('starts over after ten minutes', async () => {
     const store = createStore();
-    const send = (now: number) => countSubmission(store, 'form', '203.0.113.1', now);
+    const send = (now: number) => countAttempt(store, 'form', '203.0.113.1', now);
 
     for (let index = 0; index < 20; index += 1) {
       expect(await send(index)).toBe(true);
@@ -141,12 +149,13 @@ describe('countSubmission', () => {
     const results = [];
 
     for (let index = 0; index < 201; index += 1) {
-      results.push(await countSubmission(store, 'form', `address-${index}`, 1));
+      results.push(await countAttempt(store, 'form', `address-${index}`, 1));
+      await countAccepted(store, 'form', 1);
     }
 
     expect(results.filter(Boolean)).toHaveLength(200);
     expect(results[200]).toBe(false);
-    expect(await countSubmission(store, 'other', 'address-1', 1)).toBe(true);
+    expect(await countAttempt(store, 'other', 'address-1', 1)).toBe(true);
     expect(JSON.stringify([...store.entries.values()])).not.toContain('address-');
   });
 
@@ -154,8 +163,8 @@ describe('countSubmission', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const failing: CountStore = { get: async () => Promise.reject(new Error('down')), set: async () => undefined };
 
-    expect(await countSubmission(failing, 'form', '203.0.113.1')).toBe(true);
+    expect(await countAttempt(failing, 'form', '203.0.113.1')).toBe(true);
     log.mockRestore();
-    expect(await countSubmission({ get: async () => 'x', set: async () => undefined }, 'form', undefined)).toBe(true);
+    expect(await countAttempt({ get: async () => 'x', set: async () => undefined }, 'form', undefined)).toBe(true);
   });
 });

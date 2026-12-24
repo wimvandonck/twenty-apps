@@ -78,6 +78,22 @@ describe('submit-form', () => {
     expect((await post({}, { 'x-forwarded-for': '203.0.113.2' })).status).toBe(200);
   });
 
+  it('does not close the form for everyone after many attempts with mistakes, only after many submissions', async () => {
+    const send = async (count: number) => {
+      for (let index = 0; index < count; index += 1) {
+        await post({}, { 'x-forwarded-for': `198.51.100.${index}` });
+      }
+
+      return (await post({}, { 'x-forwarded-for': '203.0.113.9' })).status;
+    };
+
+    vi.mocked(processSubmission).mockResolvedValue({ ok: false, status: 422, errors: ['Required'] });
+    expect(await send(210)).toBe(422);
+
+    vi.mocked(processSubmission).mockResolvedValue({ ok: true, paymentId: 'payment-id', totalMicros: 1 });
+    expect(await send(210)).toBe(429);
+  });
+
   it('asks consent for a list that got a required email type after the form was saved', async () => {
     const emailTypeId = NEWSLETTER_CONSENT.emailTypeId;
 
