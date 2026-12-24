@@ -1,6 +1,8 @@
 import { type EmailMessage } from 'src/types/email-message';
 import { type SendResult } from 'src/types/send-result';
 
+// Brevo refuses a mail to a longer name.
+const MAX_NAME_LENGTH = 70;
 const BREVO_SEND_URL = 'https://api.brevo.com/v3/smtp/email';
 
 export type BrevoConfig = { apiKey: string; senderEmail: string; senderName: string };
@@ -14,7 +16,7 @@ export const sendBrevoEmail = async (message: EmailMessage, config: BrevoConfig)
       headers: { 'api-key': config.apiKey, 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({
         sender: { email: config.senderEmail, name: config.senderName },
-        to: [message.to],
+        to: [{ ...message.to, ...(message.to.name ? { name: [...message.to.name].slice(0, MAX_NAME_LENGTH).join('') } : {}) }],
         subject: message.subject,
         htmlContent: message.html,
         textContent: message.text,

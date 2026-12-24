@@ -117,7 +117,7 @@ describe('syncMembership', () => {
     await syncMembership(twenty, brevo, 'climate', 'ann');
     await syncMembership(twenty, brevo, 'climate', 'ann');
 
-    expect(brevo.createList.mock.calls).toEqual([['Klimaat']]);
+    expect(brevo.createList.mock.calls).toEqual([['Klimaat', []]]);
     expect(state.lists[0].brevoListId).toBe(99);
     expect(state.contacts[ANN].listIds).toEqual([99]);
   });
@@ -145,6 +145,14 @@ describe('ensureBrevoList', () => {
 
     expect(await ensureBrevoList(twenty, brevo, list({ brevoListId: null }))).toBe(77);
     expect(brevo.deleteList).toHaveBeenCalledWith(99);
+  });
+
+  it('takes no left behind Brevo list when two lists have the same name', async () => {
+    const twin = list({ id: 'twin', brevoListId: 5 });
+    const { twenty, brevo } = fakeServices({ lists: [list({ brevoListId: null }), twin] });
+
+    await ensureBrevoList(twenty, brevo, list({ brevoListId: null }));
+    expect(brevo.createList).toHaveBeenCalledWith('Klimaat', undefined);
   });
 });
 
@@ -317,6 +325,26 @@ describe('syncAll', () => {
     brevo.upsertContact.mockRejectedValue(new BrevoError('busy', 429, 3000));
 
     expect(await syncAll(twenty, brevo)).toEqual({ ...done, postponed: 2 });
+  });
+
+  it('makes a new Brevo list for one that was deleted in Brevo', async () => {
+    const { state, twenty, brevo } = fakeServices({ members: onClimate('ann') });
+
+    brevo.hasList.mockResolvedValue(false);
+
+    expect(await syncAll(twenty, brevo)).toEqual({ ...done, updated: 1 });
+    expect(state.lists[0].brevoListId).toBe(99);
+    expect(state.contacts[ANN].listIds).toEqual([99]);
+  });
+
+  it('logs a refusal without the text of the error', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { twenty, brevo } = fakeServices({ members: onClimate('ann') });
+
+    log.mockClear();
+    brevo.upsertContact.mockRejectedValueOnce(new BrevoError(`invalid ${ANN}`, 400));
+    await syncAll(twenty, brevo);
+    expect(log.mock.calls).toEqual([['Brevo sync failed for person ann:', 'status 400']]);
   });
 
   it('counts a contact Brevo refuses and a list that cannot be prepared, and goes on', async () => {

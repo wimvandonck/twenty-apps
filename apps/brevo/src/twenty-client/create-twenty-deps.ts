@@ -87,23 +87,30 @@ export const createTwentyDeps = (
 
   // The lists, read once per run and again after one got its Brevo list.
   let lists: Promise<SyncedList[]> | undefined;
-  const toConsents = async (rows: Row[]): Promise<Array<PersonConsent & { personId: string }>> => {
+  // One consent per person and email type. Someone can have several after two
+  // people were merged; as in the Consents app, a withdrawal on one counts.
+  const toConsents = async (rows: Row[]): Promise<Map<string, PersonConsent[]>> => {
     const names = rows.length > 0 ? await getEmailTypeNames() : new Map<string, unknown>();
+    const byPerson = new Map<string, PersonConsent[]>();
+    const withdrawn = new Set(rows.filter(({ status }) => status === 'WITHDRAWN').map((row) => `${row.personId}:${row.emailTypeId}`));
 
-    return rows.flatMap((row) => {
+    for (const row of rows) {
+      const personId = String(row.personId);
       const emailTypeId = String(row.emailTypeId);
       const emailTypeName = names.get(emailTypeId);
+      const consents = byPerson.get(personId) ?? [];
+      const isGranted = row.status === 'GRANTED' && !withdrawn.has(`${personId}:${emailTypeId}`);
+      const known = consents.find((consent) => consent.emailTypeId === emailTypeId);
 
-      return typeof emailTypeName === 'string'
-        ? [{ personId: String(row.personId), emailTypeId, emailTypeName, isGranted: row.status === 'GRANTED' }]
-        : [];
-    });
+      if (known) {
+        known.isGranted ||= isGranted;
+      } else if (typeof emailTypeName === 'string') {
+        byPerson.set(personId, [...consents, { emailTypeId, emailTypeName, isGranted }]);
+      }
+    }
+
+    return byPerson;
   };
-  const withoutPerson = ({ emailTypeId, emailTypeName, isGranted }: PersonConsent): PersonConsent => ({
-    emailTypeId,
-    emailTypeName,
-    isGranted,
-  });
 
   return {
     getPerson: async (personId) => {
@@ -112,16 +119,8 @@ export const createTwentyDeps = (
       return person ? toPerson(person) : null;
     },
     getPeople: async () => (await list('people')).map(toPerson),
-    getConsents: async (personId) => (await toConsents(await list('consents', `personId[eq]:"${personId}"`))).map(withoutPerson),
-    getConsentsByPerson: async () => {
-      const byPerson = new Map<string, PersonConsent[]>();
-
-      for (const consent of await toConsents(await list('consents'))) {
-        byPerson.set(consent.personId, [...(byPerson.get(consent.personId) ?? []), withoutPerson(consent)]);
-      }
-
-      return byPerson;
-    },
+    getConsents: async (personId) => [...(await toConsents(await list('consents', `personId[eq]:"${personId}"`))).values()].flat(),
+    getConsentsByPerson: async () => toConsents(await list('consents')),
     getEmailTypeNames: async () =>
       [...(await getEmailTypeNames()).values()].filter((name): name is string => typeof name === 'string'),
     getEmailTypeIds: async () => [...(await getEmailTypeNames()).keys()],
@@ -168,8 +167,8 @@ export const createTwentyDeps = (
       if (active.length > 0) {
         await client.post('/s/consents/changes', {
           personId,
-          changes: active.map((consent) => ({
-            emailTypeId: consent.emailTypeId,
+          changes: [...new Set(active.map(({ emailTypeId }) => emailTypeId))].map((emailTypeId) => ({
+            emailTypeId,
             action: 'WITHDRAWN',
             source: 'BREVO',
             note: 'Unsubscribed in Brevo',

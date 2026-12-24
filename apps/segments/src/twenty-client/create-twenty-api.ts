@@ -242,15 +242,18 @@ export const createTwentyApi = (
         throw error;
       }
     },
-    fetchConsentedPersonIds: async (emailTypeId: string): Promise<Set<string>> =>
-      new Set(
-        (
-          await fetchAll<{ personId: string }>('consents', 'personId', {
-            emailTypeId: { eq: emailTypeId },
-            status: { eq: 'GRANTED' },
-          })
-        ).map((consent) => consent.personId),
-      ),
+    // Someone can have several consents for one email type after two people
+    // were merged; as in the Consents app, a withdrawal on one counts.
+    fetchConsentedPersonIds: async (emailTypeId: string): Promise<Set<string>> => {
+      const consents = await fetchAll<{ personId: string; status: string }>('consents', 'personId status', {
+        emailTypeId: { eq: emailTypeId },
+        status: { in: ['GRANTED', 'WITHDRAWN'] },
+      });
+      const withStatus = (wanted: string) => consents.filter(({ status }) => status === wanted).map(({ personId }) => personId);
+      const withdrawn = new Set(withStatus('WITHDRAWN'));
+
+      return new Set(withStatus('GRANTED').filter((personId) => !withdrawn.has(personId)));
+    },
     updateSegment: async (id: string, data: Record<string, unknown>) => {
       await patiently(() => client.patch(`/rest/segments/${id}`, data));
     },

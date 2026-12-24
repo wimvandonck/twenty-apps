@@ -30,7 +30,7 @@ export type TwentyDeps = {
   // Read fresh; getLists is read once per run.
   getList: (listId: string) => Promise<SyncedList | null>;
   getLists: () => Promise<SyncedList[]>;
-  setBrevoListId: (listId: string, brevoListId: number) => Promise<void>;
+  setBrevoListId: (listId: string, brevoListId: number | null) => Promise<void>;
   // Unticks the list's sync checkbox.
   stopSync: (listId: string) => Promise<void>;
   getMemberPersonIds: (listId: string) => Promise<string[]>;
@@ -46,7 +46,10 @@ export type BrevoContact = { email: string; listIds: number[]; attributes: Recor
 // What the flows need from Brevo.
 export type BrevoDeps = {
   ensureAttribute: (name: string, type: 'boolean' | 'text') => Promise<void>;
-  createList: (name: string) => Promise<number>;
+  // With the ids in use, it first takes an empty list of that name in the
+  // app's folder that a run that was cut off left behind.
+  createList: (name: string, usedIds?: number[]) => Promise<number>;
+  hasList: (brevoListId: number) => Promise<boolean>;
   deleteList: (brevoListId: number) => Promise<void>;
   getContact: (email: string) => Promise<BrevoContact | null>;
   getContacts: () => Promise<BrevoContact[]>;

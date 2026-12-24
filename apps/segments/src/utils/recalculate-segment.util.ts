@@ -78,10 +78,8 @@ export const recalculateSegment = async (
     );
 
     const requiredEmailTypeId = await api.fetchRequiredEmailTypeId(segment.listId);
-    const consent = applyConsent(
-      changes.add,
-      requiredEmailTypeId ? await api.fetchConsentedPersonIds(requiredEmailTypeId) : null,
-    );
+    const consented = requiredEmailTypeId ? await api.fetchConsentedPersonIds(requiredEmailTypeId) : null;
+    const consent = applyConsent(changes.add, consented);
 
     // Someone who still matches another dynamic segment of this list stays.
     const keptBySibling =
@@ -169,11 +167,13 @@ export const recalculateSegment = async (
       );
     }
 
-    const skipped = new Set(consent.skipped);
+        // The Consents app takes someone off the list who withdraws. That is not
+    // someone removed by hand: with a new consent the person joins again.
+    const leftWithoutConsent = (id: string) => consented !== null && !consented.has(id) && !memberIdsByPerson.has(id);
     const added = consent.add.length - failedAdds.size - waitingAdds.size;
     const removed = remove.length - failedRemoves.size - waitingRemoves.size;
     const failed = failedAdds.size + failedRemoves.size;
-    const skippedText = skipped.size > 0 ? `, ${skipped.size} skipped without consent` : '';
+    const skippedText = consent.skipped.length > 0 ? `, ${consent.skipped.length} skipped without consent` : '';
     const waiting = waitingAdds.size + waitingRemoves.size;
     const waitingText = waiting > 0 ? `, ${waiting} follow in the next run` : '';
     const failedText = failed > 0 ? `, ${failed} failed` : '';
@@ -181,7 +181,9 @@ export const recalculateSegment = async (
     // People skipped for lack of consent, or not added yet, are not
     // remembered as matched, so they join next time. Someone not removed yet
     // stays remembered, so it is tried again.
-    const remembered = [...matched].filter((id) => !skipped.has(id) && !failedAdds.has(id) && !waitingAdds.has(id));
+    const remembered = [...matched].filter(
+      (id) => !leftWithoutConsent(id) && !failedAdds.has(id) && !waitingAdds.has(id),
+    );
 
     await api.updateSegment(segment.id, {
       memberCount: matched.size,
@@ -191,7 +193,7 @@ export const recalculateSegment = async (
       matchedPersonIds: matchedPeople([...remembered, ...failedRemoves, ...waitingRemoves].sort()),
     });
 
-    return { segmentId, matched: matched.size, added, removed, skipped: skipped.size, failed, waiting };
+    return { segmentId, matched: matched.size, added, removed, skipped: consent.skipped.length, failed, waiting };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 

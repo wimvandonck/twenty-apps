@@ -17,6 +17,14 @@ const MAX_ATTEMPTS = 4;
 const waitSeconds = (error: unknown) =>
   (error instanceof BrevoError ? error.retryAfterSeconds : null) ?? DEFAULT_WAIT_SECONDS;
 
+// Errors of both services can hold the person's name, address or consents,
+// which don't belong in a log.
+const describe = (error: unknown) => {
+  const status = (error as { status?: unknown } | null)?.status;
+
+  return typeof status === 'number' ? `status ${status}` : error instanceof Error ? error.name : 'unknown error';
+};
+
 // Compares every contact in Brevo with Twenty and corrects the differences,
 // to catch up on anything a trigger missed: people to add, consents to write,
 // and people who left, withdrew, changed address or were deleted. Each person
@@ -46,14 +54,20 @@ export const syncAll = async (
     }
 
     try {
-      await ensureBrevoList(twenty, brevo, list);
+      const isGone = list.brevoListId !== null && !(await brevo.hasList(list.brevoListId));
+
+      if (isGone) {
+        await twenty.setBrevoListId(list.id, null);
+      }
+
+      await ensureBrevoList(twenty, brevo, isGone ? { ...list, brevoListId: null } : list);
 
       for (const personId of await twenty.getMemberPersonIds(list.id)) {
         listIdsByPerson.set(personId, [...(listIdsByPerson.get(personId) ?? []), list.id]);
       }
     } catch (error) {
       failedLists += 1;
-      console.error(`Brevo sync failed for list ${list.id}`, error);
+      console.error(`Brevo sync failed for list ${list.id}:`, describe(error));
     }
   }
 
@@ -94,7 +108,7 @@ export const syncAll = async (
         }
 
         result.failed += 1;
-        console.error(`Brevo sync failed for ${step.kind === 'person' ? `person ${step.personId}` : 'a former address'}`, error);
+        console.error(`Brevo sync failed for ${step.kind === 'person' ? `person ${step.personId}` : 'a former address'}:`, describe(error));
         break;
       }
     }

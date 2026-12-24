@@ -4,6 +4,13 @@ import { type EditorMetadata } from 'src/types/editor-metadata';
 
 type Response<T> = { data?: T; errors?: { message: string }[] };
 
+type ListsPage = {
+  messageLists: {
+    edges: { node: { id: string; name: string | null } }[];
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  };
+};
+
 type ObjectNode = {
   id: string;
   nameSingular: string;
@@ -49,11 +56,20 @@ export const fetchEditorMetadata = async (client: RestApiClient): Promise<Editor
     ),
   );
 
-  const lists = unwrap(
-    await client.post<Response<{ messageLists: { edges: { node: { id: string; name: string } }[] } }>>('/graphql', {
-      query: '{ messageLists(first: 200) { edges { node { id name } } } }',
-    }),
-  );
+  const lists: { id: string; name: string }[] = [];
+  let after: string | null = null;
+
+  do {
+    const { messageLists }: ListsPage = unwrap(
+      await client.post<Response<ListsPage>>('/graphql', {
+        query: 'query ($after: String) { messageLists(first: 200, after: $after) { edges { node { id name } } pageInfo { hasNextPage endCursor } } }',
+        variables: { after },
+      }),
+    );
+
+    lists.push(...messageLists.edges.map(({ node }) => ({ id: node.id, name: node.name ?? '' })));
+    after = messageLists.pageInfo.hasNextPage ? messageLists.pageInfo.endCursor : null;
+  } while (after);
 
   return {
     objects: metadata.objects.edges
@@ -82,6 +98,6 @@ export const fetchEditorMetadata = async (client: RestApiClient): Promise<Editor
       .filter((view) => view.type === 'TABLE')
       .map((view) => ({ id: view.id, name: view.name, objectId: view.objectMetadataId }))
       .sort((a, b) => a.name.localeCompare(b.name)),
-    lists: lists.messageLists.edges.map(({ node }) => node).sort((a, b) => a.name.localeCompare(b.name)),
+    lists: lists.sort((a, b) => a.name.localeCompare(b.name)),
   };
 };
